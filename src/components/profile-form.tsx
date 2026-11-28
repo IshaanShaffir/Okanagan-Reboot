@@ -96,30 +96,36 @@ export function ProfileForm({
     }
 
     setSaving(true);
-    const supabase = createClient();
+    try {
+      const supabase = createClient();
 
-    const { error: updateError } = await supabase
-      .from("profiles")
-      .update({
-        display_name: parsed.data.display_name,
-        city_id: parsed.data.city_id,
-        phone: parsed.data.phone || null,
-        is_business: parsed.data.is_business,
-        business_name: parsed.data.is_business
-          ? parsed.data.business_name || null
-          : null,
-      })
-      .eq("id", profile.id);
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({
+          display_name: parsed.data.display_name,
+          city_id: parsed.data.city_id,
+          phone: parsed.data.phone || null,
+          is_business: parsed.data.is_business,
+          business_name: parsed.data.is_business
+            ? parsed.data.business_name || null
+            : null,
+        })
+        .eq("id", profile.id);
 
-    setSaving(false);
+      if (updateError) {
+        setError(updateError.message);
+        return;
+      }
 
-    if (updateError) {
-      setError(updateError.message);
-      return;
+      toast.success("Profile saved");
+      router.refresh();
+    } catch (err) {
+      // Network failures etc. throw instead of returning `error`.
+      console.error("Profile save failed", err);
+      setError("Couldn't save your profile. Check your connection and try again.");
+    } finally {
+      setSaving(false);
     }
-
-    toast.success("Profile saved");
-    router.refresh();
   }
 
   return (
