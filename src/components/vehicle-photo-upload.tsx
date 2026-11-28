@@ -23,6 +23,12 @@ export interface VehiclePhotoUploadProps {
   initialUrls?: string[];
   /** Lets the parent mirror the cover photo into its own preview. */
   onPhotosChange?: (urls: string[]) => void;
+  /** So another control — the vehicle card's empty photo slot — can open the picker. */
+  ref?: React.Ref<VehiclePhotoUploadHandle>;
+}
+
+export interface VehiclePhotoUploadHandle {
+  openPicker: () => void;
 }
 
 export function VehiclePhotoUpload({
@@ -30,11 +36,16 @@ export function VehiclePhotoUpload({
   sellerId,
   initialUrls = [],
   onPhotosChange,
+  ref,
 }: VehiclePhotoUploadProps) {
   const [urls, setUrls] = React.useState<string[]>(initialUrls);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useImperativeHandle(ref, () => ({
+    openPicker: () => inputRef.current?.click(),
+  }));
 
   const commit = React.useCallback(
     async (next: string[]) => {
