@@ -1,7 +1,10 @@
 -- ai_cache is server-only (#17). Run with `npm run test:rls`.
 
+-- The harness runs seed.sql before these checks, and seed.sql now caches this VIN
+-- as a demo vehicle (#26) — so the fixture has to be an upsert, not a bare insert.
 insert into ai_cache (vin, decoded_json) values
-  ('19XFB2F59FE000001', '{"make": "HONDA", "model": "Civic"}');
+  ('19XFB2F59FE000001', '{"make": "HONDA", "model": "Civic"}')
+on conflict (vin) do update set decoded_json = excluded.decoded_json;
 
 insert into auth.users (id, email) values
   ('a1710000-0000-0000-0000-000000000001', 'cachetest@example.com');
