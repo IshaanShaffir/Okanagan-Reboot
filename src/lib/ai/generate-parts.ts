@@ -1,53 +1,53 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI, Type, type Content, type Schema } from "@google/genai";
 import { z, ZodError } from "zod";
 import type { DecodedVehicle } from "../vin/schema";
 import { SuggestedPartSchema, AiPartsResponseSchema, type AiPartsResponse } from "../parts/schema";
 import { PART_CATEGORIES } from "../parts/categories";
 
-const DEFAULT_MODEL = "claude-haiku-5-5";
+// `gemini-flash-latest` is Google's rolling alias for its current cheap/fast
+// model, so this default doesn't go stale as new Gemini versions ship.
+const DEFAULT_MODEL = "gemini-flash-latest";
 const MAX_ATTEMPTS = 2;
 
 const GeneratedPartsSchema = z.object({
   parts: z.array(SuggestedPartSchema).min(1).max(60),
 });
 
-const SUGGEST_PARTS_TOOL: Anthropic.Tool = {
-  name: "suggest_parts",
-  description: "Return the structured list of parts likely salvageable from this vehicle.",
-  input_schema: {
-    type: "object",
-    properties: {
-      parts: {
-        type: "array",
-        minItems: 1,
-        maxItems: 60,
-        items: {
-          type: "object",
-          properties: {
-            name: { type: "string" },
-            category: { type: "string", enum: [...PART_CATEGORIES] },
-            price_min: { type: "integer", minimum: 0 },
-            price_max: { type: "integer", minimum: 0 },
-            fit_year_min: { type: "integer" },
-            fit_year_max: { type: "integer" },
-            confidence: { type: "string", enum: ["high", "medium", "low"] },
-            notes: { type: ["string", "null"] },
-          },
-          required: [
-            "name",
-            "category",
-            "price_min",
-            "price_max",
-            "fit_year_min",
-            "fit_year_max",
-            "confidence",
-            "notes",
-          ],
-        },
-      },
-    },
-    required: ["parts"],
+const PART_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    name: { type: Type.STRING },
+    category: { type: Type.STRING, enum: [...PART_CATEGORIES] },
+    price_min: { type: Type.INTEGER },
+    price_max: { type: Type.INTEGER },
+    fit_year_min: { type: Type.INTEGER },
+    fit_year_max: { type: Type.INTEGER },
+    confidence: { type: Type.STRING, enum: ["high", "medium", "low"] },
+    notes: { type: Type.STRING, nullable: true },
   },
+  required: [
+    "name",
+    "category",
+    "price_min",
+    "price_max",
+    "fit_year_min",
+    "fit_year_max",
+    "confidence",
+    "notes",
+  ],
+};
+
+const RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    parts: {
+      type: Type.ARRAY,
+      items: PART_RESPONSE_SCHEMA,
+      minItems: "1",
+      maxItems: "60",
+    },
+  },
+  required: ["parts"],
 };
 
 function buildPrompt(vehicle: DecodedVehicle): string {
@@ -62,8 +62,6 @@ function buildPrompt(vehicle: DecodedVehicle): string {
     `Every part's "category" must be exactly one of these ${PART_CATEGORIES.length} categories, verbatim, with no new categories: ${PART_CATEGORIES.join(", ")}.`,
     "",
     "For each part give: name, category, a realistic used price_min/price_max in whole CAD dollars (price_min <= price_max), fit_year_min/fit_year_max (the model years this exact part likely fits, fit_year_min <= fit_year_max), a confidence level (high/medium/low) in whether this vehicle has this part and the price/fit are right, and a short note for the seller or null.",
-    "",
-    "Call the suggest_parts tool with your answer.",
   ].join("\n");
 }
 
@@ -72,67 +70,55 @@ function describeError(error: unknown): string {
 }
 
 export async function generateParts(
-  client: Anthropic,
+  client: GoogleGenAI,
   vin: string,
   vehicle: DecodedVehicle
 ): Promise<AiPartsResponse> {
-  const model = process.env.ANTHROPIC_MODEL ?? DEFAULT_MODEL;
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: buildPrompt(vehicle) }];
+  const model = process.env.GEMINI_MODEL ?? DEFAULT_MODEL;
+  const contents: Content[] = [{ role: "user", parts: [{ text: buildPrompt(vehicle) }] }];
 
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const response = await client.messages.create({
+    const response = await client.models.generateContent({
       model,
-      max_tokens: 4096,
-      tools: [SUGGEST_PARTS_TOOL],
-      tool_choice: { type: "tool", name: "suggest_parts" },
-      messages,
+      contents,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: RESPONSE_SCHEMA,
+      },
     });
 
-    const toolUse = response.content.find(
-      (block): block is Anthropic.ToolUseBlock => block.type === "tool_use"
-    );
+    const text = response.text ?? "";
 
-    if (toolUse) {
-      try {
-        const { parts } = GeneratedPartsSchema.parse(toolUse.input);
-        return AiPartsResponseSchema.parse({
-          vin,
-          vehicle,
-          parts,
-          generated_at: new Date().toISOString(),
+    try {
+      const parsed = JSON.parse(text);
+      const { parts } = GeneratedPartsSchema.parse(parsed);
+      return AiPartsResponseSchema.parse({
+        vin,
+        vehicle,
+        parts,
+        generated_at: new Date().toISOString(),
+      });
+    } catch (error) {
+      lastError = error;
+
+      if (attempt < MAX_ATTEMPTS) {
+        // Corrective retry: hand the model its own invalid response back, tell it
+        // what was wrong, and ask it to try again. More reliable than a blind
+        // re-ask from scratch, since it sees exactly what it got wrong.
+        contents.push({ role: "model", parts: [{ text }] });
+        contents.push({
+          role: "user",
+          parts: [
+            {
+              text: `That response didn't match the required shape: ${describeError(
+                error
+              )}. Respond again with corrected JSON matching the schema exactly.`,
+            },
+          ],
         });
-      } catch (error) {
-        lastError = error;
       }
-    } else {
-      lastError = new Error("Claude did not call the suggest_parts tool");
-    }
-
-    if (attempt < MAX_ATTEMPTS) {
-      // Corrective retry: hand the model its own invalid call back, tell it what
-      // was wrong, and ask it to call the tool again. More reliable than a blind
-      // re-ask from scratch, since it sees exactly what it got wrong.
-      messages.push({
-        role: "assistant",
-        content: response.content as unknown as Anthropic.MessageParam["content"],
-      });
-      messages.push({
-        role: "user",
-        content: toolUse
-          ? [
-              {
-                type: "tool_result",
-                tool_use_id: toolUse.id,
-                is_error: true,
-                content: `Your suggest_parts call didn't match the required shape: ${describeError(
-                  lastError
-                )}. Call suggest_parts again, fixing this.`,
-              },
-            ]
-          : "You must call the suggest_parts tool with your answer.",
-      });
     }
   }
 

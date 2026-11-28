@@ -5,7 +5,7 @@ import { VinDecodeRequestSchema, DecodedVehicleSchema, type DecodedVehicle } fro
 import { decodeVinFromNhtsa, InvalidVinError } from "@/lib/vin/decode";
 import { AiPartsResponseSchema, type AiPartsResponse } from "@/lib/parts/schema";
 import { generateParts } from "@/lib/ai/generate-parts";
-import { getAnthropicClient } from "@/lib/ai/client";
+import { getGeminiClient } from "@/lib/ai/client";
 
 export async function POST(request: Request) {
   let vin: string;
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
   let parts: AiPartsResponse;
   try {
-    parts = await generateParts(getAnthropicClient(), vin, vehicle);
+    parts = await generateParts(getGeminiClient(), vin, vehicle);
   } catch (error) {
     console.error("AI parts generation failed", error);
     return NextResponse.json(
