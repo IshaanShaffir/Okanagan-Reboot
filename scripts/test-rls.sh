@@ -50,7 +50,7 @@ grant execute on function auth.uid() to anon, authenticated, service_role;
 
 -- Test helpers, callable while impersonating a user.
 create schema rls_test;
-grant usage on schema rls_test to anon, authenticated;
+grant usage on schema rls_test to anon, authenticated, service_role;
 
 -- Impersonate a signed-in user (or anon when p_user is null) for the rest of the transaction.
 create function rls_test.act_as(p_user uuid) returns void language plpgsql as $$
@@ -93,7 +93,7 @@ exception when others then
   raise exception 'FAIL  %: %', p_label, sqlerrm;
 end $$;
 
-grant execute on all functions in schema rls_test to anon, authenticated;
+grant execute on all functions in schema rls_test to anon, authenticated, service_role;
 SQL
 
 echo "Applying migrations..."
