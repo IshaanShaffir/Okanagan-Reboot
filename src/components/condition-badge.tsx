@@ -2,26 +2,27 @@ import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-export type PartCondition = "like_new" | "good" | "fair" | "for_parts";
+// Matches the DB `listing_condition` enum (supabase/migrations/*_init_schema.sql).
+export type PartCondition = "new" | "used_good" | "used_fair" | "for_parts";
 
 const CONDITION_CONFIG: Record<
   PartCondition,
   { label: string; className: string; dotClassName: string }
 > = {
-  like_new: {
-    label: "Like new",
+  new: {
+    label: "New",
     className:
       "border-primary/25 bg-primary/10 text-primary hover:bg-primary/15",
     dotClassName: "bg-primary",
   },
-  good: {
-    label: "Good",
+  used_good: {
+    label: "Used – good",
     className:
       "border-emerald-600/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
     dotClassName: "bg-emerald-600 dark:bg-emerald-400",
   },
-  fair: {
-    label: "Fair",
+  used_fair: {
+    label: "Used – fair",
     className:
       "border-ai/25 bg-ai-muted text-ai",
     dotClassName: "bg-ai",
@@ -34,18 +35,20 @@ const CONDITION_CONFIG: Record<
   },
 };
 
-function normalizeCondition(raw: string): PartCondition {
+// Accepts the DB values plus loose aliases (older UI values, seed/AI wording).
+// Anything unrecognised falls back to "used_good".
+export function normalizeCondition(raw: string): PartCondition {
   const key = raw.trim().toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "like_new" || key === "mint" || key === "excellent") {
-    return "like_new";
+  if (key === "new" || key === "like_new" || key === "mint" || key === "excellent") {
+    return "new";
   }
-  if (key === "fair" || key === "worn") {
-    return "fair";
+  if (key === "used_fair" || key === "fair" || key === "worn") {
+    return "used_fair";
   }
   if (key === "for_parts" || key === "parts_only" || key === "damaged") {
     return "for_parts";
   }
-  return "good";
+  return "used_good";
 }
 
 export interface ConditionBadgeProps {

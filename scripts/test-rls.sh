@@ -32,7 +32,12 @@ create role service_role nologin bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
 
 create schema auth;
-create table auth.users (id uuid primary key);
+-- Only the auth.users columns our migrations read (e.g. the sign-up trigger).
+create table auth.users (
+  id uuid primary key,
+  email text,
+  raw_user_meta_data jsonb not null default '{}'
+);
 -- Same definition Supabase uses: the `sub` claim of the request's JWT.
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(
