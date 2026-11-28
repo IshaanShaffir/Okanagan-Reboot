@@ -1,5 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { User } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
+import { SignOutButton } from "@/components/sign-out-button";
 
 const navLinks = [
   { href: "/search", label: "Find parts" },
@@ -7,6 +11,49 @@ const navLinks = [
   { href: "/valuation", label: "Valuation" },
   { href: "/inbox", label: "Inbox" },
 ];
+
+async function HeaderAuth() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    return (
+      <div className="flex items-center gap-2 pl-1">
+        <span
+          title={user.email ?? "Signed in"}
+          className="hidden max-w-40 items-center gap-1.5 truncate rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-foreground md:inline-flex"
+        >
+          <User className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="truncate">{user.email}</span>
+        </span>
+        <SignOutButton />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+        <Link href="/signup">Sign up</Link>
+      </Button>
+      <Button asChild size="sm">
+        <Link href="/login">Sign in</Link>
+      </Button>
+    </div>
+  );
+}
+
+function HeaderAuthFallback() {
+  return (
+    <div className="flex items-center gap-2">
+      <Button asChild size="sm">
+        <Link href="/login">Sign in</Link>
+      </Button>
+    </div>
+  );
+}
 
 export function SiteHeader() {
   return (
@@ -18,6 +65,7 @@ export function SiteHeader() {
         >
           PartCycle
         </Link>
+
         <nav className="flex items-center gap-1 overflow-x-auto text-sm sm:gap-4">
           {navLinks.map((link) => (
             <Link
@@ -28,10 +76,10 @@ export function SiteHeader() {
               {link.label}
             </Link>
           ))}
-          {/* Session state replaces this in #15 */}
-          <Button asChild size="sm">
-            <Link href="/login">Sign in</Link>
-          </Button>
+
+          <Suspense fallback={<HeaderAuthFallback />}>
+            <HeaderAuth />
+          </Suspense>
         </nav>
       </div>
     </header>
