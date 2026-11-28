@@ -43,7 +43,25 @@ Open http://localhost:3000.
 
 Add shadcn/ui components with `npx shadcn@latest add <component>`; they land in `src/components/ui/`.
 
-AI assistants: read [AGENTS.md](AGENTS.md) (same as `CLAUDE.md`) first.
+### Run with Docker (optional)
+
+If you'd rather not install Node, you can run everything in Docker instead (Docker Desktop or Docker Engine with Compose v2).
+
+```bash
+cp .env.example .env.local   # then fill in the keys
+docker compose up            # dev server with hot reload → http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `docker compose up` | Start the dev server |
+| `docker compose down` | Stop it |
+| `docker compose run --rm web npm install <pkg>` | Add a package (updates `package.json` and the lockfile) |
+| `docker compose --profile prod up --build prod` | Build and run the production image → http://localhost:3001 |
+
+Your code is mounted into the container, so edits reload live. If hot reload misses changes on macOS/Windows, uncomment `NEXT_POLL_INTERVAL_MS` in `docker-compose.yml` (slower, last resort). After pulling changes to `package.json` (someone added a package), reset the container's `node_modules`: `docker compose down -v && docker compose up --build`.
+
+AI assistants: read [AGENTS.md](AGENTS.md) first.
 
 # Okanagan-Reboot Team Members
 - Ishaan Shaffir
