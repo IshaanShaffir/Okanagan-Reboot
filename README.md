@@ -40,6 +40,7 @@ Open http://localhost:3000.
 | `npm run build` | Production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
+| `npm run test:rls` | Check row-level security policies against a throwaway Postgres in Docker (`supabase/rls-tests/`) |
 
 Add shadcn/ui components with `npx shadcn@latest add <component>`; they land in `src/components/ui/`.
 
