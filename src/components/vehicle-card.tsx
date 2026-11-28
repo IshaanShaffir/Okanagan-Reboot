@@ -8,9 +8,12 @@ import { cn } from "@/lib/utils";
 export interface VehicleCardData {
   id?: string;
   vin?: string | null;
-  year: number;
-  make: string;
-  model: string;
+  // Nullable because that's what a VIN decode can hand back: NHTSA occasionally
+  // resolves make/model but not the model year. The title below already drops
+  // whatever's missing.
+  year?: number | null;
+  make?: string | null;
+  model?: string | null;
   trim?: string | null;
   engine?: string | null;
   transmission?: string | null;
