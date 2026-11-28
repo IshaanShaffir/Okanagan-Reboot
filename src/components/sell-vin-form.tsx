@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { DecodedVehicle } from "@/lib/vin/schema";
 import { parseOdometerKm, validateVinInput } from "@/lib/vin/sell-vehicle";
 import { VehicleCard } from "@/components/vehicle-card";
+import { VehiclePhotoUpload } from "@/components/vehicle-photo-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,6 +46,8 @@ export function SellVinForm({ cities }: SellVinFormProps) {
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [savedVehicleId, setSavedVehicleId] = React.useState<string | null>(null);
+  const [sellerId, setSellerId] = React.useState<string | null>(null);
+  const [photoUrls, setPhotoUrls] = React.useState<string[]>([]);
 
   async function handleDecode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -129,7 +132,7 @@ export function SellVinForm({ cities }: SellVinFormProps) {
       // piling up duplicate rows (there's no unique constraint on seller+VIN).
       const { data: existing, error: lookupError } = await supabase
         .from("vehicles")
-        .select("id")
+        .select("id, photo_urls")
         .eq("seller_id", user.id)
         .eq("vin", vehicle.vin)
         .limit(1)
@@ -159,6 +162,10 @@ export function SellVinForm({ cities }: SellVinFormProps) {
       }
 
       setSavedVehicleId(data.id);
+      setSellerId(user.id);
+      // Photos already on this vehicle, so re-saving a VIN you'd added before
+      // doesn't let the uploader overwrite them with just the new ones.
+      setPhotoUrls(existing?.photo_urls ?? []);
       toast.success(existing ? "Vehicle updated." : "Vehicle saved.");
     } catch (thrown) {
       // getUser() and the queries can throw outright (offline, dropped
@@ -179,6 +186,8 @@ export function SellVinForm({ cities }: SellVinFormProps) {
     setCityId("");
     setSaveError(null);
     setSavedVehicleId(null);
+    setSellerId(null);
+    setPhotoUrls([]);
   }
 
   const locked = savedVehicleId !== null;
@@ -258,6 +267,7 @@ export function SellVinForm({ cities }: SellVinFormProps) {
                 body: vehicle.body,
                 odometerKm: odometerPreview.ok ? odometerPreview.value : null,
                 cityName,
+                photoUrl: photoUrls[0] ?? null,
               }}
             />
 
@@ -314,22 +324,9 @@ export function SellVinForm({ cities }: SellVinFormProps) {
             )}
 
             {locked ? (
-              <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                <p className="text-sm font-medium text-primary">
-                  Saved to your garage.
-                </p>
-                <div className="ms-auto flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={handleStartOver}>
-                    Add another vehicle
-                  </Button>
-                  <Button asChild>
-                    <Link href={`/sell/review?vehicle=${savedVehicleId}`}>
-                      Continue to parts
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  </Button>
-                </div>
-              </div>
+              <p className="border-t pt-4 text-sm font-medium text-primary">
+                Saved to your garage.
+              </p>
             ) : (
               <Button onClick={handleSave} disabled={saving}>
                 {saving && (
@@ -338,6 +335,40 @@ export function SellVinForm({ cities }: SellVinFormProps) {
                 {saving ? "Saving…" : "Save vehicle"}
               </Button>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {savedVehicleId && sellerId && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-heading text-base">Add photos</CardTitle>
+            <CardDescription>
+              Optional, but buyers trust a listing far more when they can see the
+              vehicle. Nothing here is analysed by AI — it&apos;s just for them to look
+              at.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <VehiclePhotoUpload
+              key={savedVehicleId}
+              vehicleId={savedVehicleId}
+              sellerId={sellerId}
+              initialUrls={photoUrls}
+              onPhotosChange={setPhotoUrls}
+            />
+
+            <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+              <Button variant="outline" onClick={handleStartOver}>
+                Add another vehicle
+              </Button>
+              <Button asChild className="ms-auto">
+                <Link href={`/sell/review?vehicle=${savedVehicleId}`}>
+                  Continue to parts
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
