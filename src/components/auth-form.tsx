@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { safeNextPath } from "@/lib/auth/safe-next";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,16 +27,20 @@ export function AuthForm({ mode }: AuthFormProps) {
   const searchParams = useSearchParams();
   const isSignup = mode === "signup";
 
+  const [displayName, setDisplayName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
 
   const rawNext = searchParams.get("next");
-  const nextPath =
-    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : "/";
+  const nextPath = React.useMemo(() => {
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "http://localhost:3000";
+    return safeNextPath(rawNext, origin);
+  }, [rawNext]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -45,9 +50,17 @@ export function AuthForm({ mode }: AuthFormProps) {
     const supabase = createClient();
 
     if (isSignup) {
+      const trimmedName = displayName.trim();
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: email.trim(),
         password,
+        options: trimmedName
+          ? {
+              data: {
+                display_name: trimmedName,
+              },
+            }
+          : undefined,
       });
 
       if (signUpError) {
@@ -56,8 +69,6 @@ export function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      // If email confirmation is disabled in Supabase (recommended for hackathon),
-      // data.session is returned immediately.
       if (data.session) {
         toast.success("Account created — welcome to PartCycle!");
         router.push(nextPath);
@@ -107,6 +118,23 @@ export function AuthForm({ mode }: AuthFormProps) {
               className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
             >
               {error}
+            </div>
+          )}
+
+          {isSignup && (
+            <div className="space-y-1.5">
+              <label htmlFor="displayName" className="text-sm font-medium">
+                Name <span className="font-normal text-muted-foreground">(optional)</span>
+              </label>
+              <Input
+                id="displayName"
+                type="text"
+                autoComplete="name"
+                placeholder="Alex Rivera"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                disabled={loading}
+              />
             </div>
           )}
 
