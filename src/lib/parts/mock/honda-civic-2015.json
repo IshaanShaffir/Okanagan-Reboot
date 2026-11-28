@@ -1,0 +1,186 @@
+{
+  "vin": "19XFB2F59FE000001",
+  "vehicle": {
+    "vin": "19XFB2F59FE000001",
+    "year": 2015,
+    "make": "HONDA",
+    "model": "Civic",
+    "trim": "LX",
+    "engine": "1.8L 4-cyl",
+    "transmission": "Continuously Variable Transmission (CVT)",
+    "body": "Sedan/Saloon"
+  },
+  "parts": [
+    {
+      "name": "1.8L R18 engine assembly",
+      "category": "Engine",
+      "price_min": 900,
+      "price_max": 1600,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "high",
+      "notes": "Price depends heavily on mileage; buyers will ask for odometer reading."
+    },
+    {
+      "name": "CVT automatic transmission",
+      "category": "Transmission",
+      "price_min": 700,
+      "price_max": 1300,
+      "fit_year_min": 2014,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": "2014–2015 sedans used a CVT; 2012–2013 automatics are 5-speed and won't swap."
+    },
+    {
+      "name": "Alternator",
+      "category": "Alternator",
+      "price_min": 60,
+      "price_max": 120,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "high",
+      "notes": null
+    },
+    {
+      "name": "Starter motor",
+      "category": "Starter",
+      "price_min": 50,
+      "price_max": 100,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "high",
+      "notes": null
+    },
+    {
+      "name": "Radiator",
+      "category": "Radiator",
+      "price_min": 50,
+      "price_max": 110,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": "Check for bent fins or leaks if the car had front-end damage."
+    },
+    {
+      "name": "Driver-side headlight assembly",
+      "category": "Headlight",
+      "price_min": 80,
+      "price_max": 180,
+      "fit_year_min": 2013,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": "Sedan only — coupe headlights differ. Check lens for haze or cracked tabs."
+    },
+    {
+      "name": "Passenger-side headlight assembly",
+      "category": "Headlight",
+      "price_min": 80,
+      "price_max": 180,
+      "fit_year_min": 2013,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": "Sedan only — coupe headlights differ."
+    },
+    {
+      "name": "Driver-side tail light",
+      "category": "Tail Light",
+      "price_min": 40,
+      "price_max": 90,
+      "fit_year_min": 2013,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": null
+    },
+    {
+      "name": "Hood",
+      "category": "Hood",
+      "price_min": 100,
+      "price_max": 220,
+      "fit_year_min": 2013,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": "Colour match matters to buyers; note the paint code."
+    },
+    {
+      "name": "Front bumper cover",
+      "category": "Bumper Cover",
+      "price_min": 80,
+      "price_max": 200,
+      "fit_year_min": 2014,
+      "fit_year_max": 2015,
+      "confidence": "low",
+      "notes": "Front bumper styling changed for 2014; confirm against the buyer's model year."
+    },
+    {
+      "name": "Driver-side mirror (power, heated)",
+      "category": "Side Mirror",
+      "price_min": 40,
+      "price_max": 90,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "low",
+      "notes": "Heated mirrors may not be on every trim — verify before listing."
+    },
+    {
+      "name": "Front left door shell",
+      "category": "Door",
+      "price_min": 120,
+      "price_max": 250,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": "Sedan doors only; coupe doors are longer."
+    },
+    {
+      "name": "Driver seat",
+      "category": "Seat",
+      "price_min": 60,
+      "price_max": 150,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": "Cloth on LX; airbag-equipped seats may need the connector intact."
+    },
+    {
+      "name": "Infotainment head unit",
+      "category": "Infotainment System",
+      "price_min": 50,
+      "price_max": 150,
+      "fit_year_min": 2014,
+      "fit_year_max": 2015,
+      "confidence": "low",
+      "notes": "Unit varies by trim; may need a radio code."
+    },
+    {
+      "name": "16\" steel wheel",
+      "category": "Wheel",
+      "price_min": 30,
+      "price_max": 60,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": "Priced each; 5x114.3 bolt pattern."
+    },
+    {
+      "name": "Front strut assembly",
+      "category": "Strut",
+      "price_min": 40,
+      "price_max": 90,
+      "fit_year_min": 2012,
+      "fit_year_max": 2015,
+      "confidence": "medium",
+      "notes": null
+    },
+    {
+      "name": "Engine control module (ECM)",
+      "category": "Engine Control Module",
+      "price_min": 80,
+      "price_max": 200,
+      "fit_year_min": 2014,
+      "fit_year_max": 2015,
+      "confidence": "low",
+      "notes": "Usually immobilizer-coded to the original vehicle; buyers may need reprogramming."
+    }
+  ],
+  "generated_at": "2026-11-28T12:00:00.000Z"
+}
