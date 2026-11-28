@@ -4,9 +4,10 @@ import type { DecodedVehicle } from "../vin/schema";
 import { SuggestedPartSchema, AiPartsResponseSchema, type AiPartsResponse } from "../parts/schema";
 import { PART_CATEGORIES } from "../parts/categories";
 
-// `gemini-flash-latest` is Google's rolling alias for its current cheap/fast
-// model, so this default doesn't go stale as new Gemini versions ship.
-const DEFAULT_MODEL = "gemini-flash-latest";
+// Confirmed available via models.list() against a real API key on 2026-11-28.
+// There's no "latest" rolling alias on this API/account — pin to a real model
+// and bump it by hand when a newer flash tier becomes the obvious default.
+const DEFAULT_MODEL = "gemini-3.8-flash";
 const MAX_ATTEMPTS = 2;
 
 const GeneratedPartsSchema = z.object({
@@ -17,7 +18,12 @@ const PART_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
     name: { type: Type.STRING },
-    category: { type: Type.STRING, enum: [...PART_CATEGORIES] },
+    // Deliberately not a schema `enum` of all 50 categories: Gemini's constrained
+    // decoder can throw "too many states for serving" with a large enum repeated
+    // per array item (confirmed against a real key). The prompt already spells
+    // out the exact allowed list; Zod (SuggestedPartSchema) + the retry loop
+    // below reject anything that doesn't match it.
+    category: { type: Type.STRING, description: "One of the exact category names listed in the prompt." },
     price_min: { type: Type.INTEGER },
     price_max: { type: Type.INTEGER },
     fit_year_min: { type: Type.INTEGER },
@@ -40,11 +46,13 @@ const PART_RESPONSE_SCHEMA: Schema = {
 const RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
+    // No minItems/maxItems here: Gemini's constrained decoder can throw "too
+    // many states for serving" on a nested array with length bounds (confirmed
+    // against a real key). Zod (GeneratedPartsSchema, min(1).max(60)) enforces
+    // the actual bounds downstream and triggers the retry loop if violated.
     parts: {
       type: Type.ARRAY,
       items: PART_RESPONSE_SCHEMA,
-      minItems: "1",
-      maxItems: "60",
     },
   },
   required: ["parts"],
