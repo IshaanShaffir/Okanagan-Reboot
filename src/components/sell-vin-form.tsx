@@ -127,13 +127,21 @@ export function SellVinForm({ cities }: SellVinFormProps) {
 
       // Re-entering a VIN you already added updates that vehicle instead of
       // piling up duplicate rows (there's no unique constraint on seller+VIN).
-      const { data: existing } = await supabase
+      const { data: existing, error: lookupError } = await supabase
         .from("vehicles")
         .select("id")
         .eq("seller_id", user.id)
         .eq("vin", vehicle.vin)
         .limit(1)
         .maybeSingle();
+
+      // Don't fall through to an insert on a failed lookup: a transient error
+      // would read as "no existing vehicle" and duplicate the row.
+      if (lookupError) {
+        console.error("Failed to look up existing vehicle", lookupError);
+        setSaveError("Couldn't save this vehicle, try again in a moment.");
+        return;
+      }
 
       const { data, error } = existing
         ? await supabase
@@ -152,6 +160,12 @@ export function SellVinForm({ cities }: SellVinFormProps) {
 
       setSavedVehicleId(data.id);
       toast.success(existing ? "Vehicle updated." : "Vehicle saved.");
+    } catch (thrown) {
+      // getUser() and the queries can throw outright (offline, dropped
+      // connection) rather than returning an error — don't leave the seller
+      // staring at a button that did nothing.
+      console.error("Failed to save vehicle", thrown);
+      setSaveError("Couldn't save this vehicle, try again in a moment.");
     } finally {
       setSaving(false);
     }
