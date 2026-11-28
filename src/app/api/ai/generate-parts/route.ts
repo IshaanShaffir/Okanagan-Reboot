@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { VinDecodeRequestSchema, DecodedVehicleSchema, type DecodedVehicle } from "@/lib/vin/schema";
 import { decodeVinFromNhtsa, InvalidVinError } from "@/lib/vin/decode";
 import { AiPartsResponseSchema, type AiPartsResponse } from "@/lib/parts/schema";
@@ -22,7 +22,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Request body must be JSON" }, { status: 400 });
   }
 
-  const supabase = await createClient();
+  // ai_cache is system data: only the server (secret key) may read or write it (#17).
+  const supabase = createAdminClient();
 
   const { data: cached } = await supabase
     .from("ai_cache")
