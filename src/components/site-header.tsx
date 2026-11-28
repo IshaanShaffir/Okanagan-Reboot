@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { User } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getMyProfile } from "@/lib/profile";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/sign-out-button";
 
@@ -13,21 +15,27 @@ const navLinks = [
 ];
 
 async function HeaderAuth() {
+  await connection();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (user) {
+    const profile = await getMyProfile(supabase);
+    const displayLabel =
+      profile?.display_name?.trim() || user.email || "Profile";
+
     return (
       <div className="flex items-center gap-2 pl-1">
-        <span
-          title={user.email ?? "Signed in"}
-          className="hidden max-w-40 items-center gap-1.5 truncate rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-foreground md:inline-flex"
+        <Link
+          href="/profile"
+          title="Edit profile"
+          className="inline-flex max-w-44 items-center gap-1.5 truncate rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
         >
           <User className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="truncate">{user.email}</span>
-        </span>
+          <span className="truncate">{displayLabel}</span>
+        </Link>
         <SignOutButton />
       </div>
     );

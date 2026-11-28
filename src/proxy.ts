@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNextPath } from "@/lib/auth/safe-next";
 
-const PROTECTED_PREFIXES = ["/sell", "/dashboard", "/inbox"];
+const PROTECTED_PREFIXES = ["/sell", "/dashboard", "/inbox", "/profile"];
 
 function redirectWithCookies(url: URL, source: NextResponse): NextResponse {
   const response = NextResponse.redirect(url);
