@@ -1,0 +1,46 @@
+# Optional: run PartCycle in Docker instead of installing Node locally.
+#   Dev (hot reload):   docker compose up
+#   Production build:   docker compose --profile prod up --build prod   -> http://localhost:3001
+# Both read secrets from .env.local (copy .env.example first).
+
+services:
+  web:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      # Uncomment if hot reload misses changes (Docker Desktop on macOS/Windows).
+      # Polling is slow and CPU-heavy, so it's off by default.
+      # NEXT_POLL_INTERVAL_MS: "1000"
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - .:/app
+      # Keep the container's node_modules and build cache out of the host folder
+      - node_modules:/app/node_modules
+      - next_cache:/app/.next
+
+  prod:
+    profiles: [prod]
+    build:
+      context: .
+      target: runner
+      secrets:
+        - env_local
+    ports:
+      - "3001:3000"
+    env_file:
+      - path: .env.local
+        required: false
+
+secrets:
+  env_local:
+    file: ./.env.local
+
+volumes:
+  node_modules:
+  next_cache:
