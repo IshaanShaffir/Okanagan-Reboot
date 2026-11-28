@@ -1,0 +1,11 @@
+import { PagePlaceholder } from "@/components/page-placeholder";
+
+export default function InboxPage() {
+  return (
+    <PagePlaceholder
+      title="Inbox"
+      description="Your conversations with buyers and sellers."
+      issue="#33"
+    />
+  );
+}
