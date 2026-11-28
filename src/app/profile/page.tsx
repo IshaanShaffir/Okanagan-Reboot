@@ -2,22 +2,21 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getMyProfile, isProfileIncomplete } from "@/lib/profile";
+import { isProfileIncomplete } from "@/lib/profile";
+import { getCurrentProfile, getSessionUser } from "@/lib/auth/session";
 import { ProfileForm } from "@/components/profile-form";
 
 async function ProfileContent() {
   await connection();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     redirect("/login?next=/profile");
   }
 
+  const supabase = await createClient();
   const [profile, { data: cities }] = await Promise.all([
-    getMyProfile(supabase),
+    getCurrentProfile(),
     supabase.from("cities").select("id, name").order("name"),
   ]);
 
@@ -32,6 +31,7 @@ async function ProfileContent() {
   return (
     <ProfileForm
       profile={profile}
+      email={user.email ?? profile.email}
       cities={cities ?? []}
       isOnboarding={isProfileIncomplete(profile)}
     />

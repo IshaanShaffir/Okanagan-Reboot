@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { AlertCircle, ArrowRight } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
-import { getMyProfile, isProfileIncomplete } from "@/lib/profile";
+import { getCurrentProfile, getSessionUser } from "@/lib/auth/session";
+import { isProfileIncomplete } from "@/lib/profile";
 import { Button } from "@/components/ui/button";
 
 async function OnboardingBannerInner() {
@@ -16,22 +16,18 @@ async function OnboardingBannerInner() {
     return null;
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const user = await getSessionUser();
   if (!user) return null;
 
-  const profile = await getMyProfile(supabase);
+  const profile = await getCurrentProfile();
   if (!isProfileIncomplete(profile)) return null;
 
   return (
-    <div className="border-b border-amber-500/30 bg-amber-500/10">
+    <div className="border-b border-primary/20 bg-primary/5">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
         <div className="flex items-center gap-2 text-foreground">
           <AlertCircle
-            className="size-4 shrink-0 text-amber-600 dark:text-amber-400"
+            className="size-4 shrink-0 text-primary"
             aria-hidden="true"
           />
           <span>

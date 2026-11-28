@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { User } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
-import { getMyProfile } from "@/lib/profile";
+import { getCurrentProfile, getSessionUser } from "@/lib/auth/session";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/sign-out-button";
 
@@ -16,13 +15,10 @@ const navLinks = [
 
 async function HeaderAuth() {
   await connection();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (user) {
-    const profile = await getMyProfile(supabase);
+    const profile = await getCurrentProfile();
     const displayLabel =
       profile?.display_name?.trim() || user.email || "Profile";
 
@@ -31,10 +27,11 @@ async function HeaderAuth() {
         <Link
           href="/profile"
           title="Edit profile"
+          aria-label={`Edit profile (${displayLabel})`}
           className="inline-flex max-w-44 items-center gap-1.5 truncate rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
         >
           <User className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="truncate">{displayLabel}</span>
+          <span className="hidden truncate sm:inline">{displayLabel}</span>
         </Link>
         <SignOutButton />
       </div>

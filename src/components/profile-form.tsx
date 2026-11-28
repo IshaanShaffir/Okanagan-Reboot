@@ -53,12 +53,15 @@ const profileSchema = z
 
 interface ProfileFormProps {
   profile: UserProfile;
+  /** Current sign-in email from Supabase Auth (the profiles copy can go stale). */
+  email: string | null;
   cities: CityOption[];
   isOnboarding?: boolean;
 }
 
 export function ProfileForm({
   profile,
+  email,
   cities,
   isOnboarding = false,
 }: ProfileFormProps) {
@@ -158,12 +161,12 @@ export function ProfileForm({
             <Input
               id="email"
               type="email"
-              value={profile.email ?? ""}
+              value={email ?? ""}
               disabled
               className="bg-muted"
             />
             <p className="text-xs text-muted-foreground">
-              Private — only shared when you message another user.
+              Private — never shown to other users.
             </p>
           </div>
 
