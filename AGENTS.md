@@ -42,7 +42,7 @@ If you're a human: this is also just a solid project README-for-AI. Skim it once
 - `profiles` — id (= auth user), display_name, city_id, phone, email, is_business, business_name
 - `cities` — id, name, lat, lng
 - `part_categories` — id, name, synonyms (text[]), avg_weight_kg
-- `vehicles` — id, seller_id, vin, year, make, model, trim, engine, transmission, body, odometer_km, damage_area, city_id, photo_urls
+- `vehicles` — id, seller_id, vin, year, make, model, trim, engine, transmission, body, odometer_km, city_id, photo_urls (photos are for buyers to see condition — informational only, not AI-analyzed)
 - `listings` — id, vehicle_id, seller_id, category_id, title, description, condition, price, fit_make, fit_model, fit_year_min, fit_year_max, city_id, lat, lng, image_url, status (draft/published/sold), ai_suggested (bool), created_at
 - `conversations` — id, listing_id, buyer_id, seller_id, created_at, unique(listing_id, buyer_id)
 - `messages` — id, conversation_id, sender_id, body, created_at, read_at
@@ -53,6 +53,7 @@ If you're a human: this is also just a solid project README-for-AI. Skim it once
 - Any AI route: Zod-validate the response, retry once on a bad parse, cache per VIN in `ai_cache`.
 - Any page showing data a buyer could act on, where that data is AI-derived: show the "AI-suggested, not verified" disclaimer.
 - Don't build a payment or shipping flow — explicitly out of scope.
+- Don't build AI photo/damage analysis — vehicle photos are just for buyers to see condition, nothing analyzes them (#40 was dropped for this reason).
 - Branch naming: `feature/<short-name>` or `<issue-number>-<short-name>`. Open a PR against `main`; link it to the issue it closes (`Closes #N`).
 - Build against mocks/seed data rather than waiting on someone else's API route — the plan intentionally ships mock AI-parts data and seed marketplace data for exactly this reason (see issues #13 and #37 below).
 
@@ -92,7 +93,7 @@ Epics #2, #6. Issues: #15 sign up/log in/out, #16 profile+onboarding, #17 row-le
 
 ### KaidenSilver — Feature 4: Value it & launch it
 Valuation + polish + demo prep.
-Epics #7, #8. Issues: #35 valuation API route, #36 valuation page, #23 landing page, #38 loading/empty/error states+mobile pass, #40 AI photo damage detection, #41 demo script+README+rehearsal.
+Epics #7, #8. Issues: #35 valuation API route, #36 valuation page, #23 landing page, #38 loading/empty/error states+mobile pass, #41 demo script+README+rehearsal. (#40 AI photo damage detection was dropped — not in scope, see below.)
 
 ### Known integration points (small, late, don't block on them early)
 - Feature 3's "start a conversation" (#32) needs Feature 2's listing detail page (#30) to exist — just needs the button/route, stub a fake listing id until then.
