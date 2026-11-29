@@ -4,11 +4,13 @@ import { SearchX } from "lucide-react";
 import { AiNoticeBanner } from "@/components/ai-notice-banner";
 import { ListingCard } from "@/components/listing-card";
 import { SearchForm } from "@/components/search-form";
-import { getCurrentProfile } from "@/lib/auth/session";
-import type { LatLng } from "@/lib/geo/distance";
+import { loadSearchCities } from "@/lib/search/cities";
+import { SEARCH_EXAMPLES, exampleHref, exampleLabel } from "@/lib/search/examples";
 import {
   parseSearchParams,
+  resolveOriginCity,
   searchListings,
+  type CityRow,
   type RawSearchParams,
   type SearchCriteria,
 } from "@/lib/search/search";
@@ -17,13 +19,6 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata = {
   title: "Find parts · PartCycle",
 };
-
-// Vehicles that the seed data (#37) and the demo VINs (#26) both cover.
-const EXAMPLES = [
-  { year: "2015", make: "Honda", model: "Civic", part: "headlight" },
-  { year: "2011", make: "Ford", model: "F-150", part: "tailgate" },
-  { year: "2018", make: "Tesla", model: "Model 3", part: "side mirror" },
-];
 
 export default function SearchPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   return (
@@ -44,11 +39,14 @@ export default function SearchPage({ searchParams }: { searchParams: Promise<Raw
 }
 
 async function SearchContent({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const { values, criteria, errors } = parseSearchParams(await searchParams);
+  const { values, criteria, errors, city } = parseSearchParams(await searchParams);
+  // Distances are measured from the "Near" pick, else the signed-in buyer's profile city.
+  const { cities, profileCityId } = await loadSearchCities();
+  const origin = resolveOriginCity(cities, city, profileCityId);
 
   return (
     <>
-      <SearchForm values={values} />
+      <SearchForm values={values} cities={cities.map((c) => c.name)} selectedCity={origin?.name ?? ""} />
 
       <div className="mt-8">
         {errors.length > 0 ? (
@@ -59,8 +57,8 @@ async function SearchContent({ searchParams }: { searchParams: Promise<RawSearch
           </ul>
         ) : criteria ? (
           // Keyed so a new search shows the skeleton instead of the previous results.
-          <Suspense key={JSON.stringify(criteria)} fallback={<ResultsSkeleton />}>
-            <SearchResults criteria={criteria} />
+          <Suspense key={JSON.stringify([criteria, origin?.id])} fallback={<ResultsSkeleton />}>
+            <SearchResults criteria={criteria} origin={origin} />
           </Suspense>
         ) : (
           <StartPrompt />
@@ -70,28 +68,12 @@ async function SearchContent({ searchParams }: { searchParams: Promise<RawSearch
   );
 }
 
-// Distances are measured from the signed-in buyer's profile city. #28 adds a city picker
-// for everyone else.
-async function getBuyerOrigin(): Promise<{ origin: LatLng; cityName: string } | null> {
-  const profile = await getCurrentProfile();
-  if (!profile?.city_id) return null;
-
+async function SearchResults({ criteria, origin }: { criteria: SearchCriteria; origin: CityRow | null }) {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("cities")
-    .select("name, lat, lng")
-    .eq("id", profile.city_id)
-    .maybeSingle();
-  return data ? { origin: { lat: data.lat, lng: data.lng }, cityName: data.name } : null;
-}
-
-async function SearchResults({ criteria }: { criteria: SearchCriteria }) {
-  const supabase = await createClient();
-  const buyer = await getBuyerOrigin();
 
   let outcome;
   try {
-    outcome = await searchListings(supabase, criteria, buyer?.origin ?? null);
+    outcome = await searchListings(supabase, criteria, origin);
   } catch (error) {
     console.error("Search failed", error);
     return (
@@ -117,16 +99,7 @@ async function SearchResults({ criteria }: { criteria: SearchCriteria }) {
           )}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {buyer ? (
-            <>Distances from {buyer.cityName}</>
-          ) : (
-            <>
-              <Link href="/profile" className="underline underline-offset-2 hover:text-foreground">
-                Set your city
-              </Link>{" "}
-              to see distances
-            </>
-          )}
+          {origin ? <>Distances from {origin.name}</> : <>Pick a city under &ldquo;Near&rdquo; to see distances</>}
         </p>
       </div>
 
@@ -189,13 +162,13 @@ function StartPrompt() {
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
         <span className="text-muted-foreground">Try:</span>
-        {EXAMPLES.map((example) => (
+        {SEARCH_EXAMPLES.map((example) => (
           <Link
             key={example.model}
-            href={`/search?${new URLSearchParams(example)}`}
+            href={exampleHref(example)}
             className="rounded-full border px-3 py-0.5 transition-colors hover:border-primary hover:text-primary"
           >
-            {example.year} {example.make} {example.model} {example.part}
+            {exampleLabel(example)}
           </Link>
         ))}
       </div>
