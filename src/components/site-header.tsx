@@ -22,7 +22,7 @@ const navLinks = [
 const desktopLinkClass =
   "relative inline-flex items-center whitespace-nowrap px-3 py-1.5 font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase transition-colors duration-200 after:absolute after:inset-x-3 after:-bottom-px after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:text-foreground hover:after:scale-x-100";
 const mobileLinkClass =
-  "flex min-h-12 items-center rounded-lg px-3 text-base font-medium text-foreground transition-colors hover:bg-white/[0.05]";
+  "flex min-h-12 items-center rounded-lg px-3 text-base font-medium text-foreground transition-colors hover:bg-foreground/[0.05]";
 
 // Unread messages for the signed-in user (#33). The desktop badge, the phone menu
 // badge and the menu-button dot all read this; cache() makes it one query per render.
@@ -95,7 +95,7 @@ async function HeaderAuth({ layout }: { layout: "desktop" | "mobile" }) {
           href="/profile"
           title="Edit profile"
           aria-label={`Edit profile (${displayLabel})`}
-          className="inline-flex h-8 max-w-44 items-center gap-2 truncate border border-white/10 bg-white/[0.03] pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:border-white/20 hover:bg-white/[0.06]"
+          className="inline-flex h-8 max-w-44 items-center gap-2 truncate border border-foreground/10 bg-foreground/[0.03] pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:border-foreground/20 hover:bg-foreground/[0.06]"
         >
           <span className="flex size-6 shrink-0 items-center justify-center bg-primary text-[11px] font-semibold text-primary-foreground uppercase">
             {displayLabel.charAt(0)}
@@ -159,7 +159,7 @@ export function Logo({ className }: { className?: string }) {
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
+    <header className="sticky top-0 z-40 border-b border-foreground/[0.06] bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
         <Logo />
 
@@ -167,7 +167,7 @@ export function SiteHeader() {
           {navLinks.map((link) => (
             <NavLink key={link.href} {...link} className={desktopLinkClass} />
           ))}
-          <span className="mx-3 h-5 w-px bg-white/15" aria-hidden="true" />
+          <span className="mx-3 h-5 w-px bg-foreground/15" aria-hidden="true" />
           <Suspense fallback={<HeaderAuthFallback />}>
             <HeaderAuth layout="desktop" />
           </Suspense>

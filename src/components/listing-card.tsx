@@ -73,7 +73,7 @@ export function ListingCard({
   return (
     <Card
       className={cn(
-        "group flex flex-col overflow-hidden py-0 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 hover:ring-white/15",
+        "group flex flex-col overflow-hidden py-0 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-foreground/10 hover:ring-foreground/15",
         className
       )}
     >
@@ -86,7 +86,7 @@ export function ListingCard({
               className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-white/[0.04] to-transparent text-muted-foreground">
+            <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-foreground/[0.04] to-transparent text-muted-foreground">
               <Wrench className="size-7 transition-colors duration-300 group-hover:text-primary" aria-hidden="true" />
               <span className="text-xs">No part photo</span>
             </div>

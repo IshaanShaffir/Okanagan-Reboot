@@ -33,11 +33,11 @@ export function HeroTabs({ find, sell }: HeroTabsProps) {
   }
 
   return (
-    <div className="border border-white/15 bg-background/70 shadow-2xl shadow-black/60 backdrop-blur-xl">
+    <div className="border border-foreground/15 bg-background/70 shadow-2xl shadow-foreground/10 backdrop-blur-xl">
       <div
         role="tablist"
         aria-label="What do you want to do?"
-        className="relative grid grid-cols-2 border-b border-white/10"
+        className="relative grid grid-cols-2 border-b border-foreground/10"
         onKeyDown={onKeyDown}
       >
         {/* Lime bar that slides under the selected tab. */}
@@ -59,9 +59,9 @@ export function HeroTabs({ find, sell }: HeroTabsProps) {
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(id)}
               className={cn(
-                "flex items-center gap-3 px-4 py-3.5 text-left font-mono text-xs tracking-[0.12em] uppercase transition-colors duration-200 outline-none focus-visible:bg-white/[0.05] sm:px-5",
-                i === 1 && "border-l border-white/10",
-                selected ? "text-foreground" : "text-muted-foreground hover:bg-white/[0.03] hover:text-foreground"
+                "flex items-center gap-3 px-4 py-3.5 text-left font-mono text-xs tracking-[0.12em] uppercase transition-colors duration-200 outline-none focus-visible:bg-foreground/[0.05] sm:px-5",
+                i === 1 && "border-l border-foreground/10",
+                selected ? "text-foreground" : "text-muted-foreground hover:bg-foreground/[0.03] hover:text-foreground"
               )}
             >
               <span className={cn("transition-colors", selected ? "text-primary" : "text-muted-foreground/60")}>0{i + 1}</span>

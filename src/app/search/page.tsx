@@ -200,7 +200,7 @@ async function SearchResults({
                             <Link
                                 key={category.name}
                                 href={searchHref(category.name)}
-                                className="sweep inline-flex h-8 items-center gap-1.5 border border-white/15 px-3 font-mono text-[11px] tracking-[0.08em] uppercase"
+                                className="sweep inline-flex h-8 items-center gap-1.5 border border-foreground/15 px-3 font-mono text-[11px] tracking-[0.08em] uppercase"
                             >
                                 {category.name}
                                 <span className="opacity-60">{category.count}</span>

@@ -64,7 +64,7 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
           <select
             value={city.name}
             onChange={(event) => setCityName(event.target.value)}
-            className="h-11 cursor-pointer appearance-none border border-white/15 bg-card pr-9 pl-9 font-mono text-xs tracking-[0.08em] uppercase outline-none transition-colors hover:border-primary/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="h-11 cursor-pointer appearance-none border border-foreground/15 bg-card pr-9 pl-9 font-mono text-xs tracking-[0.08em] uppercase outline-none transition-colors hover:border-primary/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
           >
             {cities.map((c) => (
               <option key={c.name} value={c.name}>
@@ -80,7 +80,7 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
         </p>
       </div>
 
-      <ul className="divide-y divide-white/10 overflow-hidden border border-white/10 bg-card">
+      <ul className="divide-y divide-foreground/10 overflow-hidden border border-foreground/10 bg-card">
         {shown.map((listing) => (
           <li key={listing.id}>
             <Link
@@ -89,8 +89,8 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
               onMouseLeave={() => setHighlightedId(null)}
               onFocus={() => setHighlightedId(listing.id)}
               onBlur={() => setHighlightedId(null)}
-              className={`group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.04] ${
-                highlightedId === listing.id ? "bg-white/[0.04]" : ""
+              className={`group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-foreground/[0.04] ${
+                highlightedId === listing.id ? "bg-foreground/[0.04]" : ""
               }`}
             >
               <PartIcon category={listing.categoryName} className="size-11" />
@@ -124,7 +124,7 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
         </li>
       </ul>
 
-      <div className="relative h-80 overflow-hidden border border-white/10 lg:h-auto lg:min-h-72">
+      <div className="relative h-80 overflow-hidden border border-foreground/10 lg:h-auto lg:min-h-72">
         {active ? (
         <LocalMap
           origin={city}

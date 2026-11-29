@@ -52,44 +52,44 @@
 }
 
 :root {
-  /* PartCycle is dark-first: warm graphite, off-white type, one hi-vis lime accent. */
-  color-scheme: dark;
-  --background: #0b0b0a;
-  --foreground: #f1f3f0;
-  --card: #121211;
-  --card-foreground: #f1f3f0;
-  --popover: #161614;
-  --popover-foreground: #f1f3f0;
-  --primary: #c6f135;
-  --primary-foreground: #0b0b0a;
+  /* PartCycle is light: warm cream paper, near-black brown type, one chocolate accent. */
+  color-scheme: light;
+  --background: #f7f2eb;
+  --foreground: #231710;
+  --card: #fffcf8;
+  --card-foreground: #231710;
+  --popover: #fffcf8;
+  --popover-foreground: #231710;
+  --primary: #4a2a1a;
+  --primary-foreground: #fbf6ef;
   /* Amber for "AI-suggested, not verified" notices */
-  --ai: #f0b14a;
-  --ai-foreground: #1a1206;
-  --ai-muted: rgb(240 177 74 / 9%);
-  --secondary: #1b1b19;
-  --secondary-foreground: #f1f3f0;
-  --muted: #181816;
-  --muted-foreground: #97978f;
-  --accent: #1e1e1b;
-  --accent-foreground: #f1f3f0;
-  --destructive: #f0715c;
-  --border: rgb(255 255 255 / 8%);
-  --input: rgb(255 255 255 / 11%);
-  --ring: #c6f135;
-  --chart-1: #c6f135;
-  --chart-2: #7f9a22;
-  --chart-3: #f0b14a;
-  --chart-4: #959b94;
-  --chart-5: #2a3a30;
+  --ai: #b45309;
+  --ai-foreground: #fffbeb;
+  --ai-muted: #fdf1df;
+  --secondary: #efe6da;
+  --secondary-foreground: #231710;
+  --muted: #efe7dd;
+  --muted-foreground: #6e5f54;
+  --accent: #ece1d3;
+  --accent-foreground: #231710;
+  --destructive: #b42318;
+  --border: rgb(35 23 16 / 12%);
+  --input: rgb(35 23 16 / 18%);
+  --ring: #7a4a2e;
+  --chart-1: #4a2a1a;
+  --chart-2: #8b5a3c;
+  --chart-3: #b45309;
+  --chart-4: #6e5f54;
+  --chart-5: #d8c6b2;
   --radius: 0.3rem;
-  --sidebar: #121211;
-  --sidebar-foreground: #f1f3f0;
-  --sidebar-primary: #c6f135;
-  --sidebar-primary-foreground: #0b0b0a;
-  --sidebar-accent: #1e1e1b;
-  --sidebar-accent-foreground: #f1f3f0;
-  --sidebar-border: rgb(255 255 255 / 8%);
-  --sidebar-ring: #c6f135;
+  --sidebar: #fffcf8;
+  --sidebar-foreground: #231710;
+  --sidebar-primary: #4a2a1a;
+  --sidebar-primary-foreground: #fbf6ef;
+  --sidebar-accent: #ece1d3;
+  --sidebar-accent-foreground: #231710;
+  --sidebar-border: rgb(35 23 16 / 12%);
+  --sidebar-ring: #7a4a2e;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -115,8 +115,8 @@
     letter-spacing: -0.025em;
   }
   ::selection {
-    background: rgb(198 241 53 / 35%);
-    color: #fff;
+    background: rgb(74 42 26 / 85%);
+    color: #fbf6ef;
   }
 }
 
@@ -241,6 +241,7 @@
 @keyframes draw-x {
   from {
     transform: scaleX(0);
+    opacity: 0;
   }
   to {
     transform: scaleX(1);
@@ -268,6 +269,69 @@
     animation-timeline: view();
     animation-range: entry 0% cover 55%;
   }
+}
+
+@keyframes char-rise {
+  from {
+    translate: 0 105%;
+    rotate: 6deg;
+  }
+  to {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+@keyframes pin-drop {
+  0% {
+    opacity: 0;
+    translate: 0 -1.6em;
+  }
+  55% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  72% {
+    translate: 0 -0.18em;
+  }
+  86% {
+    translate: 0 0;
+  }
+  93% {
+    translate: 0 -0.05em;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes pin-pulse {
+  0% {
+    opacity: 0;
+    scale: 1;
+  }
+  10% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    scale: 3.2;
+  }
+}
+
+/* Headline letters rise out of their mask. Uses `translate`/`rotate` rather than
+   `transform`, so the hover ripple (a transform) still works after the animation. */
+@utility animate-char-rise {
+  animation: char-rise 0.75s var(--ease-out-soft) both;
+}
+
+@utility animate-pin-drop {
+  animation: pin-drop 0.9s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+@utility animate-pin-pulse {
+  animation: pin-pulse 1.8s ease-out infinite both;
 }
 
 /* Staggered entrance: add `animate-fade-up` and an optional [animation-delay:…]. */
@@ -318,14 +382,14 @@
 
 /* Leaflet ships light popups and controls; match them to the dark theme. */
 .leaflet-container {
-  background: #0d0f0d;
+  background: #e9e0d4;
   font-family: inherit;
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: var(--popover);
   color: var(--popover-foreground);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+  box-shadow: 0 10px 30px rgb(35 23 16 / 18%);
 }
 .leaflet-popup-content-wrapper {
   border: 1px solid var(--border);
@@ -341,7 +405,7 @@
   border-color: var(--border);
 }
 .leaflet-container .leaflet-control-attribution {
-  background: rgb(10 11 10 / 75%);
+  background: rgb(255 252 248 / 85%);
   color: var(--muted-foreground);
 }
 .leaflet-container .leaflet-control-attribution a {
@@ -358,7 +422,7 @@
 /* Satellite tiles, pulled down and desaturated so pins and labels read on top. */
 /* Per tile, not on the pane: a filtered pane composites with hairline seams. */
 .map-satellite .leaflet-layer:first-child .leaflet-tile {
-  filter: brightness(0.58) saturate(0.6) contrast(1.1);
+  filter: brightness(0.85) saturate(0.75) contrast(1.05);
 }
 /* leaflet.css loads with the map chunk, after this file, so these need the extra class. */
 .map-satellite.leaflet-container .leaflet-bar a,
@@ -368,7 +432,7 @@
   border-color: var(--border);
 }
 .map-satellite.leaflet-container .leaflet-control-attribution {
-  background: rgb(10 11 10 / 75%);
+  background: rgb(255 252 248 / 85%);
   color: var(--muted-foreground);
 }
 .map-satellite.leaflet-container .leaflet-control-attribution a {
@@ -393,7 +457,7 @@
   overflow: hidden;
   border: 1px solid var(--border) !important;
   border-radius: 0.6rem;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 45%) !important;
+  box-shadow: 0 8px 24px rgb(35 23 16 / 18%) !important;
 }
 .leaflet-container .leaflet-bar a {
   width: 32px;

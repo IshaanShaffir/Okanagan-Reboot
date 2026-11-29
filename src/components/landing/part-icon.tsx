@@ -50,7 +50,7 @@ export function PartIcon({ category, className }: { category: string | null; cla
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center border border-white/10 bg-white/[0.03] text-foreground/75 transition-colors duration-300 group-hover:border-primary/50 group-hover:text-primary",
+        "flex shrink-0 items-center justify-center border border-foreground/10 bg-foreground/[0.03] text-foreground/75 transition-colors duration-300 group-hover:border-primary/50 group-hover:text-primary",
         className
       )}
       aria-hidden="true"

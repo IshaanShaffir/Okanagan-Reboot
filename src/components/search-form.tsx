@@ -47,7 +47,7 @@ export function SearchForm({
             method="get"
             role="search"
             className={cn(
-                "grid gap-3 rounded-2xl border border-white/[0.07] bg-card p-4 sm:p-5 lg:items-end",
+                "grid gap-3 rounded-2xl border border-foreground/[0.07] bg-card p-4 sm:p-5 lg:items-end",
                 hero
                     ? "sm:grid-cols-12 sm:items-end"
                     : showFilters

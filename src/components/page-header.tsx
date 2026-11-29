@@ -12,7 +12,7 @@ export interface PageHeaderProps {
 /** The title block at the top of each app page, so they all line up and animate in the same way. */
 export function PageHeader({ title, description, eyebrow, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn("mb-10 flex flex-col gap-4 border-b border-white/10 pb-8 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <div className={cn("mb-10 flex flex-col gap-4 border-b border-foreground/10 pb-8 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="animate-fade-up space-y-2">
         {eyebrow && (
           <p className="flex items-center gap-3 font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">

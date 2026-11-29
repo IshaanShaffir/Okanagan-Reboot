@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CarFront, CircleCheckBig, Leaf, MapPin, Puzzle, Recycle, ScanLine } from "lucide-react";
 import { SearchForm } from "@/components/search-form";
+import { HeroHeadline } from "@/components/landing/hero-headline";
 import { HeroTabs } from "@/components/landing/hero-tabs";
 import { LocalSearch } from "@/components/landing/local-search";
 import { Button } from "@/components/ui/button";
@@ -32,8 +33,6 @@ const OPTIONS = [
   { label: "Scrap", body: "Paid by weight. The floor.", Icon: Recycle, accent: false },
 ];
 
-const HEADLINE = [["Used", "parts."], ["Found", "nearby."]];
-
 export default function Home() {
   return (
     <div className="overflow-x-clip">
@@ -49,10 +48,10 @@ export default function Home() {
               <br />
               <span className="text-muted-foreground">Every part listed.</span>
             </h2>
-            <ol className="mt-10 border-t border-white/10">
+            <ol className="mt-10 border-t border-foreground/10">
               {STEPS.map(({ title, body, Icon }, i) => (
                 <li key={title} className="reveal">
-                  <div className="sweep group grid grid-cols-[2.5rem_1fr_auto] items-center gap-4 border-b border-white/10 px-2 py-5">
+                  <div className="sweep group grid grid-cols-[2.5rem_1fr_auto] items-center gap-4 border-b border-foreground/10 px-2 py-5">
                     <span className="font-mono text-xs text-muted-foreground group-hover:text-current">0{i + 1}</span>
                     <div>
                       <p className="font-medium">{title}</p>
@@ -75,7 +74,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-y border-white/10">
+      <section className="border-y border-foreground/10">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
           <SectionLabel index="02" label="Find" />
           <div className="mt-8">
@@ -101,11 +100,11 @@ export default function Home() {
             </Link>
           </Button>
         </div>
-        <ul className="mt-12 grid border-y border-white/10 sm:grid-cols-3">
+        <ul className="mt-12 grid border-y border-foreground/10 sm:grid-cols-3">
           {OPTIONS.map(({ label, body, Icon, accent }, i) => (
             <li
               key={label}
-              className={`reveal relative p-6 sm:p-8 ${i > 0 ? "border-t border-white/10 sm:border-t-0 sm:border-l" : ""}`}
+              className={`reveal relative p-6 sm:p-8 ${i > 0 ? "border-t border-foreground/10 sm:border-t-0 sm:border-l" : ""}`}
             >
               {accent && <span className="animate-draw absolute inset-x-0 top-0 h-0.5 bg-primary" aria-hidden="true" />}
               <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
@@ -119,7 +118,7 @@ export default function Home() {
         </ul>
       </section>
 
-      <section className="border-t border-white/10">
+      <section className="border-t border-foreground/10">
         <div className="mx-auto max-w-6xl px-4 pt-20 sm:pt-28">
           <Figure photo={PHOTOS.kelowna} label="Fig. 03 — Kelowna from Knox Mountain" className="aspect-[16/9] sm:aspect-[21/8]" />
         </div>
@@ -131,7 +130,7 @@ export default function Home() {
             <Link
               key={link.href}
               href={link.href}
-              className={`sweep group flex items-end justify-between gap-4 border-white/10 px-4 py-12 sm:px-6 sm:py-16 ${
+              className={`sweep group flex items-end justify-between gap-4 border-foreground/10 px-4 py-12 sm:px-6 sm:py-16 ${
                 i > 0 ? "border-t sm:border-t-0 sm:border-l" : ""
               }`}
             >
@@ -159,7 +158,7 @@ function SectionLabel({ index, label }: { index: string; label: string }) {
     <div className="flex items-center gap-4 font-mono text-xs tracking-[0.14em] uppercase">
       <span className="text-primary">{index}</span>
       <span className="text-foreground">{label}</span>
-      <span className="animate-draw h-px flex-1 bg-white/15" aria-hidden="true" />
+      <span className="animate-draw h-px flex-1 bg-foreground/15" aria-hidden="true" />
     </div>
   );
 }
@@ -174,7 +173,7 @@ function Figure({
   className?: string;
 }) {
   return (
-    <figure className={`reveal relative min-h-72 overflow-hidden border border-white/10 ${className ?? ""}`}>
+    <figure className={`reveal relative min-h-72 overflow-hidden border border-foreground/10 ${className ?? ""}`}>
       <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1152px) 1152px, 100vw" className="scroll-zoom object-cover" />
       <div className="bg-noise pointer-events-none absolute inset-0" aria-hidden="true" />
       <figcaption className="absolute bottom-0 left-0 bg-background px-3 py-2 font-mono text-[11px] tracking-[0.1em] text-muted-foreground uppercase">
@@ -185,10 +184,9 @@ function Figure({
 }
 
 function Hero() {
-  let word = 0;
   return (
     // Fixed height (not content height), so switching Find / Sell can never resize the photo.
-    <section className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden border-b border-white/10 lg:h-[calc(100svh-4rem)] lg:max-h-[56rem] lg:min-h-[42rem]">
+    <section className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden border-b border-foreground/10 lg:h-[calc(100svh-4rem)] lg:max-h-[56rem] lg:min-h-[42rem]">
       <Image
         src={PHOTOS.hero.src}
         alt=""
@@ -208,21 +206,7 @@ function Hero() {
 
       <div className="mx-auto grid w-full max-w-6xl flex-1 content-end gap-10 px-4 pt-16 pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] lg:items-end lg:pb-16">
         <div>
-          <h1 className="font-display text-[3.6rem] leading-[0.9] sm:text-8xl lg:text-[7.25rem]" aria-label="Used parts. Found nearby.">
-            {HEADLINE.map((line, l) => (
-              <span key={l} className="block" aria-hidden="true">
-                {line.map((text) => (
-                  <span
-                    key={text}
-                    className={`animate-blur-in inline-block pr-[0.2em] last:pr-0 ${l === 1 ? "text-primary" : ""}`}
-                    style={{ animationDelay: `${150 + word++ * 90}ms` }}
-                  >
-                    {text}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </h1>
+          <HeroHeadline className="text-[3.6rem] leading-[0.9] sm:text-8xl lg:text-[7.25rem]" />
           <p className="animate-fade-up mt-6 max-w-sm text-lg text-foreground/80 [animation-delay:600ms]">
             The used auto parts marketplace for the Okanagan.
           </p>
@@ -250,7 +234,7 @@ function Ticker() {
   // Rendered four times so the -50% loop is seamless.
   const row = [...CITIES, ...CITIES, ...CITIES, ...CITIES];
   return (
-    <div className="overflow-hidden border-b border-white/10 bg-primary py-3 text-primary-foreground" aria-label={`Serving ${CITIES.join(", ")}`}>
+    <div className="overflow-hidden border-b border-foreground/10 bg-primary py-3 text-primary-foreground" aria-label={`Serving ${CITIES.join(", ")}`}>
       <ul className="animate-marquee flex w-max" aria-hidden="true">
         {row.map((city, i) => (
           <li key={i} className="flex items-center gap-6 pr-6 font-mono text-xs font-medium tracking-[0.16em] uppercase">

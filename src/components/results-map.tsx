@@ -150,7 +150,7 @@ export default function ResultsMap({ pins, origin, radiusKm, highlightedId, onPi
           <CircleMarker
             center={[origin.lat, origin.lng]}
             radius={7}
-            pathOptions={{ color: "#04140b", weight: 2, fillColor: MAP_ACCENT, fillOpacity: 1 }}
+            pathOptions={{ color: "#2a170c", weight: 2, fillColor: MAP_ACCENT, fillOpacity: 1 }}
           >
             <Tooltip direction="top" offset={[0, -6]}>
               {radiusKm ? `${origin.name} · within ${radiusKm} km` : origin.name}

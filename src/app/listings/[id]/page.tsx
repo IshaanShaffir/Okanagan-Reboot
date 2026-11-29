@@ -196,7 +196,7 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
         {browseAll && (
           <Link
             href={browseAll.href}
-            className="sweep group flex items-center justify-between gap-4 border border-white/10 px-4 py-4"
+            className="sweep group flex items-center justify-between gap-4 border border-foreground/10 px-4 py-4"
           >
             <span>
               <span className="block font-mono text-[11px] tracking-[0.1em] text-muted-foreground uppercase group-hover:text-current">

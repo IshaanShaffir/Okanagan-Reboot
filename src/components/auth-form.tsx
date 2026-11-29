@@ -97,7 +97,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <Card className="animate-fade-up mx-auto w-full max-w-md bg-background/80 shadow-2xl shadow-black/50 backdrop-blur-xl">
+    <Card className="animate-fade-up mx-auto w-full max-w-md bg-background/80 shadow-2xl shadow-foreground/10 backdrop-blur-xl">
       <CardHeader className="space-y-1 pt-2">
         <span className="mb-3 flex size-10 items-center justify-center bg-primary text-primary-foreground">
           <RefreshCcw className="size-5" strokeWidth={2.5} aria-hidden="true" />

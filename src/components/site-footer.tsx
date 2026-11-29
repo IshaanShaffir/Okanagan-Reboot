@@ -14,7 +14,7 @@ const CITIES = ["Kelowna", "West Kelowna", "Lake Country", "Vernon", "Penticton"
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-white/[0.06]">
+    <footer className="mt-auto border-t border-foreground/[0.06]">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-[1fr_auto_auto] sm:gap-16">
         <div className="space-y-3">
           <Logo />
@@ -46,7 +46,7 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="border-t border-white/[0.06]">
+      <div className="border-t border-foreground/[0.06]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground">
           <p>
             PartCycle · Built for BCHacks · Photos via Wikimedia Commons
