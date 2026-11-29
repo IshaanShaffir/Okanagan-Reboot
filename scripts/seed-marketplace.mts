@@ -3,6 +3,11 @@
 //   npm run seed:marketplace               # one-time load into the project in .env.local
 //   npm run seed:marketplace -- --dry-run  # prints what it would write, touches nothing
 //   npm run seed:marketplace -- --reset    # wipe the seed data and load it again
+//   npm run seed:marketplace -- --clear-storage  # also empty the vehicle-photos bucket first
+//
+// Photos (src/lib/seed/photos.ts) are downloaded from Wikimedia Commons once per run and
+// uploaded into each seed seller's folder in the vehicle-photos bucket, so the app never
+// hotlinks Commons.
 //
 // Meant to run once per project: if seed listings already exist, a plain run does
 // nothing, so conversations people started on them survive. --reset deletes the seed
@@ -21,9 +26,12 @@ import {
   type CityCoordinates,
   type SeedSeller,
 } from "../src/lib/seed/marketplace.ts";
+import { SEED_PHOTOS, photoCredit, type SeedPhotoKey } from "../src/lib/seed/photos.ts";
 
 const dryRun = process.argv.includes("--dry-run");
 const reset = process.argv.includes("--reset");
+const clearStorage = process.argv.includes("--clear-storage");
+const BUCKET = "vehicle-photos";
 
 function fail(message: string): never {
   console.error(`✗ ${message}`);
@@ -104,6 +112,62 @@ async function signInAsSeller(
   return { id, created: !existingId, db };
 }
 
+const photoBytes = new Map<SeedPhotoKey, Blob>();
+
+// Commons asks automated clients for a descriptive User-Agent and rate-limits bursts.
+async function downloadPhoto(key: SeedPhotoKey): Promise<Blob> {
+  const cached = photoBytes.get(key);
+  if (cached) return cached;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const response = await fetch(SEED_PHOTOS[key].url, {
+      headers: { "User-Agent": "PartCycleSeed/1.0 (hackathon demo seed script)" },
+    });
+    if (response.ok) {
+      const blob = new Blob([await response.arrayBuffer()], { type: "image/jpeg" });
+      photoBytes.set(key, blob);
+      return blob;
+    }
+    if (response.status !== 429 && response.status < 500) fail(`Downloading photo ${key}: HTTP ${response.status}`);
+    await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+  }
+  fail(`Downloading photo ${key}: still rate-limited after 5 tries`);
+}
+
+// Uploads into the seller's own folder (the storage policy only allows that) and returns
+// the public URL. upsert, so re-running the seed just overwrites the same objects.
+async function uploadPhoto(db: SupabaseClient, sellerId: string, key: SeedPhotoKey): Promise<string> {
+  const path = `${sellerId}/seed/${key}.jpg`;
+  const { error } = await db.storage
+    .from(BUCKET)
+    .upload(path, await downloadPhoto(key), { contentType: "image/jpeg", upsert: true });
+  if (error) fail(`Uploading photo ${key}: ${error.message}`);
+  return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// Removes every object in the bucket, for everyone. The secret key bypasses storage RLS.
+async function emptyPhotoBucket(admin: SupabaseClient): Promise<number> {
+  let removed = 0;
+  async function walk(prefix: string): Promise<string[]> {
+    const { data, error } = await admin.storage.from(BUCKET).list(prefix, { limit: 1000 });
+    if (error) fail(`Listing ${BUCKET}/${prefix}: ${error.message}`);
+    const files: string[] = [];
+    for (const entry of data) {
+      const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+      // Folders come back without an id.
+      if (entry.id === null) files.push(...(await walk(path)));
+      else files.push(path);
+    }
+    return files;
+  }
+  const files = await walk("");
+  for (let i = 0; i < files.length; i += 100) {
+    const { error } = await admin.storage.from(BUCKET).remove(files.slice(i, i + 100));
+    if (error) fail(`Removing photos: ${error.message}`);
+    removed += Math.min(100, files.length - i);
+  }
+  return removed;
+}
+
 async function main() {
   const { cityIds, coordinates, categoryIds } = await loadReferenceData();
   const { sellers, vehicles } = generateMarketplace(coordinates);
@@ -134,6 +198,9 @@ async function main() {
   if (dryRun) return;
 
   const admin = client(secretKey!);
+  if (clearStorage) {
+    console.log(`Emptied ${BUCKET}: ${await emptyPhotoBucket(admin)} files removed.`);
+  }
   const existing = await findUserIdsByEmail(admin);
 
   const existingSeedIds = sellers
@@ -185,8 +252,18 @@ async function main() {
     if (deleteError) fail(`Clearing old vehicles for ${seller.email}: ${deleteError.message}`);
     deletedCount += count ?? 0;
 
+    const photoUrls = new Map<SeedPhotoKey, string>();
+    const photoUrl = async (key: SeedPhotoKey) => {
+      if (!photoUrls.has(key)) photoUrls.set(key, await uploadPhoto(db, sellerId, key));
+      return photoUrls.get(key)!;
+    };
+
     for (const vehicle of vehicles.filter((v) => v.sellerSlug === seller.slug)) {
       const label = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+      const vehiclePhoto = await photoUrl(vehicle.photo);
+      const listingPhotos = await Promise.all(
+        vehicle.listings.map((l) => (l.photo ? photoUrl(l.photo) : vehiclePhoto)),
+      );
       const { data, error } = await db
         .from("vehicles")
         .insert({
@@ -201,18 +278,21 @@ async function main() {
           body: vehicle.body,
           odometer_km: vehicle.odometerKm,
           city_id: cityIds.get(vehicle.cityName)!,
+          photo_urls: [vehiclePhoto],
         })
         .select("id")
         .single();
       if (error) fail(`Inserting ${label}: ${error.message}`);
 
       const { error: listingsError } = await db.from("listings").insert(
-        vehicle.listings.map((l) => ({
+        vehicle.listings.map((l, i) => ({
           vehicle_id: data.id,
+          image_url: listingPhotos[i],
           seller_id: sellerId,
           category_id: categoryIds.get(l.category)!,
           title: l.title,
-          description: l.description,
+          // CC BY / CC BY-SA part photos are credited in the listing itself.
+          description: [l.description, l.photo && photoCredit(l.photo)].filter(Boolean).join("\n\n"),
           condition: l.condition,
           price_cents: l.priceCents,
           fit_make: l.fitMake,
