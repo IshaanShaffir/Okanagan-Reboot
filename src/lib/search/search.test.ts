@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { MAX_YEAR, buildResults, parseSearchParams, type ListingRow } from "./search";
+
+describe("parseSearchParams", () => {
+  it("returns no criteria and no errors before the form is submitted", () => {
+    expect(parseSearchParams({})).toEqual({
+      values: { year: "", make: "", model: "", part: "" },
+      criteria: null,
+      errors: [],
+    });
+  });
+
+  it("parses a complete search, trimming whitespace", () => {
+    const parsed = parseSearchParams({ year: "2015", make: " Honda ", model: "Civic", part: "headlamp " });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.criteria).toEqual({ year: 2015, make: "Honda", model: "Civic", part: "headlamp" });
+  });
+
+  it("takes the first value of repeated params", () => {
+    const parsed = parseSearchParams({ year: ["2015", "1999"], make: "Honda", model: "Civic", part: "hood" });
+    expect(parsed.criteria?.year).toBe(2015);
+  });
+
+  it("reports every missing or invalid field, keeping what was typed", () => {
+    const parsed = parseSearchParams({ year: "15", make: "Honda", model: "", part: "" });
+    expect(parsed.criteria).toBeNull();
+    expect(parsed.values.make).toBe("Honda");
+    expect(parsed.errors).toHaveLength(3);
+    expect(parsed.errors[0]).toMatch(/year/);
+  });
+
+  it("rejects years outside the supported range", () => {
+    const base = { make: "Honda", model: "Civic", part: "hood" };
+    expect(parseSearchParams({ ...base, year: "1949" }).criteria).toBeNull();
+    expect(parseSearchParams({ ...base, year: String(MAX_YEAR + 1) }).criteria).toBeNull();
+    expect(parseSearchParams({ ...base, year: "2015.5" }).criteria).toBeNull();
+  });
+});
+
+function row(overrides: Partial<ListingRow>): ListingRow {
+  return {
+    id: "listing",
+    title: "2015 Honda Civic Headlight",
+    price_cents: 12500,
+    condition: "used_good",
+    image_url: null,
+    fit_make: "HONDA",
+    fit_model: "Civic",
+    fit_year_min: 2012,
+    fit_year_max: 2015,
+    lat: 49.888,
+    lng: -119.496,
+    ai_suggested: true,
+    created_at: "2026-11-28T12:00:00Z",
+    cities: { name: "Kelowna" },
+    profiles: { display_name: "Mike R.", is_business: false, business_name: null },
+    ...overrides,
+  };
+}
+
+const vehicle = { year: 2014, make: "Honda", model: "Civic" };
+const kelowna = { lat: 49.888, lng: -119.496 };
+
+describe("buildResults", () => {
+  it("maps a row onto the listing card shape", () => {
+    const [result] = buildResults([row({})], vehicle, kelowna);
+    expect(result.fitment).toBe("likely_compatible");
+    expect(result.listing).toMatchObject({
+      id: "listing",
+      price: 125,
+      cityName: "Kelowna",
+      distanceKm: 0,
+      sellerName: "Mike R.",
+      isBusiness: false,
+      aiSuggested: true,
+    });
+  });
+
+  it("shows a business's business name as the seller", () => {
+    const [result] = buildResults(
+      [row({ profiles: { display_name: "kaid", is_business: true, business_name: "Valley Pick-n-Pull" } })],
+      vehicle,
+      null,
+    );
+    expect(result.listing.sellerName).toBe("Valley Pick-n-Pull");
+    expect(result.listing.isBusiness).toBe(true);
+  });
+
+  it("leaves distance empty when the buyer's location is unknown", () => {
+    const [result] = buildResults([row({})], vehicle, null);
+    expect(result.listing.distanceKm).toBeNull();
+  });
+
+  it("drops listings that don't fit the vehicle", () => {
+    const results = buildResults(
+      [row({ id: "fits" }), row({ id: "accord", fit_model: "Accord" }), row({ id: "old", fit_year_max: 2008, fit_year_min: 2001 })],
+      vehicle,
+      null,
+    );
+    expect(results.map((r) => r.listing.id)).toEqual(["fits"]);
+  });
+
+  it("orders likely-compatible first, then nearest, then newest", () => {
+    const vernon = { lat: 50.267, lng: -119.272 };
+    const results = buildResults(
+      [
+        row({ id: "check-near", fit_year_min: null, fit_year_max: null }),
+        row({ id: "likely-far", ...vernon }),
+        row({ id: "likely-near-old", created_at: "2026-11-01T00:00:00Z" }),
+        row({ id: "likely-near-new", created_at: "2026-11-28T00:00:00Z" }),
+      ],
+      vehicle,
+      kelowna,
+    );
+    expect(results.map((r) => r.listing.id)).toEqual([
+      "likely-near-new",
+      "likely-near-old",
+      "likely-far",
+      "check-near",
+    ]);
+  });
+});
