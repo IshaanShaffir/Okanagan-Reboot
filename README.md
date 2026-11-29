@@ -7,7 +7,7 @@
 Try PartCycle directly in your browser without installing or configuring
 anything.
 
-[Launch PartCycle](https://okanagan-reboot-seven.vercel.app/)
+[Launch PartCycle](https://okanagan-reboot.vercel.app/)
 
 ## Overview
 PartCycle is an AI-assisted marketplace that connects automotive salvage yards
