@@ -286,7 +286,7 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
               action={action}
               listingId={listing.id}
               listingTitle={listing.title}
-              hasConversation={Boolean(existingConversation)}
+              conversationId={existingConversation?.id ?? null}
             />
             <p className="text-center text-xs text-muted-foreground">
               No payments or shipping on PartCycle. Agree on a price and pickup in messages.

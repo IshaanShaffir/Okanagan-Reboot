@@ -9,8 +9,8 @@ export interface MessageSellerButtonProps {
   action: MessageAction;
   listingId: string;
   listingTitle: string;
-  /** The viewer already has a conversation about this listing. */
-  hasConversation?: boolean;
+  /** The viewer's existing conversation about this listing, if any. */
+  conversationId?: string | null;
   className?: string;
 }
 
@@ -18,7 +18,7 @@ export function MessageSellerButton({
   action,
   listingId,
   listingTitle,
-  hasConversation = false,
+  conversationId = null,
   className,
 }: MessageSellerButtonProps) {
   const classes = cn("w-full", className);
@@ -55,7 +55,7 @@ export function MessageSellerButton({
         <MessageSellerPanel
           listingId={listingId}
           listingTitle={listingTitle}
-          hasConversation={hasConversation}
+          conversationId={conversationId}
         />
       );
   }
