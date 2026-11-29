@@ -218,6 +218,8 @@ export interface ListingRow {
 export interface SearchResult {
     listing: ListingCardData;
     fitment: FitmentStatus;
+    /** Where to pin it on the map (#29); null when the listing has no location. */
+    point: LatLng | null;
 }
 
 const FITMENT_RANK: Record<FitmentStatus, number> = {
@@ -278,6 +280,10 @@ export function buildResults(
             return {
                 listing,
                 fitment,
+                point:
+                    row.lat !== null && row.lng !== null
+                        ? { lat: row.lat, lng: row.lng }
+                        : null,
                 createdAt: row.created_at,
             };
         })
@@ -299,7 +305,7 @@ export function buildResults(
                 FITMENT_RANK[a.fitment] - FITMENT_RANK[b.fitment] ||
                 b.createdAt.localeCompare(a.createdAt),
         )
-        .map(({ listing, fitment }) => ({ listing, fitment }));
+        .map(({ listing, fitment, point }) => ({ listing, fitment, point }));
 }
 
 // ---------------------------------------------------------------------------

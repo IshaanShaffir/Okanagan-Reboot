@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { SearchX } from "lucide-react";
 import { AiNoticeBanner } from "@/components/ai-notice-banner";
-import { ListingCard } from "@/components/listing-card";
+import { SearchResultsView } from "@/components/search-results-view";
 import { SearchForm } from "@/components/search-form";
 import { loadSearchCities } from "@/lib/search/cities";
 import { SEARCH_EXAMPLES, exampleHref, exampleLabel } from "@/lib/search/examples";
@@ -222,17 +222,15 @@ async function SearchResults({
                     </p>
                 </div>
             ) : (
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {results.map(({ listing, fitment }) => (
-                        <li key={listing.id} className="flex">
-                            <ListingCard
-                                listing={listing}
-                                fitmentStatus={fitment}
-                                className="w-full"
-                            />
-                        </li>
-                    ))}
-                </ul>
+                <SearchResultsView
+                    results={results}
+                    origin={
+                        origin
+                            ? { lat: origin.lat, lng: origin.lng, name: origin.name }
+                            : null
+                    }
+                    radiusKm={criteria.radius}
+                />
             )}
         </section>
     );
