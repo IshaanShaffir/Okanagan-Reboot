@@ -7,7 +7,7 @@
 Try PartCycle directly in your browser without installing or configuring
 anything.
 
-[Launch PartCycle](https://okanagan-reboot-seven.vercel.app/)
+[Launch PartCycle](https://okanagan-reboot.vercel.app/)
 
 ## Overview
 PartCycle is an AI-assisted marketplace that connects automotive salvage yards
@@ -152,8 +152,7 @@ npx supabase db push
 
 ### 5. Populate the Database (Optional)
 
-Load sample sellers, vehicles, and approximately 600 listings to explore
-the marketplace with demonstration data.
+Load sample sellers, vehicles, and listings to explore the marketplace with demonstration data.
 
 ```bash
 npm run seed:marketplace
