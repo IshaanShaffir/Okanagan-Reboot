@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { SearchX } from "lucide-react";
 import { AiNoticeBanner } from "@/components/ai-notice-banner";
 import { ListingCard } from "@/components/listing-card";
-import { SearchForm } from "@/components/search-form";
+import { SearchForm, type SearchCity } from "@/components/search-form";
 import { getCurrentProfile } from "@/lib/auth/session";
 import type { LatLng } from "@/lib/geo/distance";
 import {
@@ -44,11 +45,62 @@ export default function SearchPage({ searchParams }: { searchParams: Promise<Raw
 }
 
 async function SearchContent({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const { values, criteria, errors } = parseSearchParams(await searchParams);
+    await connection();
+
+    const { values, criteria, errors } = parseSearchParams(await searchParams);
+
+  const supabase = await createClient();
+
+  const [{ data: cityRows, error: cityError }, profile] = await Promise.all([
+    supabase
+      .from("cities")
+      .select("id, name, lat, lng")
+      .order("name"),
+    getCurrentProfile(),
+  ]);
+
+  if (cityError) {
+    console.error("Failed to load cities", cityError);
+
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        Couldn't load search filters. Please try again.
+      </p>
+    );
+  }
+
+  const cities: SearchCity[] = cityRows ?? [];
+
+  const selectedCityId = values.city || profile?.city_id || "";
+
+  const selectedCity = cities.find(
+    (city) => city.id === selectedCityId,
+  );
+
+  const buyer = selectedCity
+    ? {
+      origin: {
+        lat: selectedCity.lat,
+        lng: selectedCity.lng,
+      },
+      cityName: selectedCity.name,
+    }
+    : null;
+
+  if (selectedCityId && !selectedCity) {
+    errors.push("Select a valid city.");
+  }
+
+  if (criteria?.radius != null && !buyer) {
+    errors.push("Select a city before choosing a search radius.");
+  }
 
   return (
     <>
-      <SearchForm values={values} />
+      <SearchForm
+        values={{ ...values, city: selectedCityId }}
+        cities={cities}
+      />
 
       <div className="mt-8">
         {errors.length > 0 ? (
@@ -60,7 +112,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<RawSearch
         ) : criteria ? (
           // Keyed so a new search shows the skeleton instead of the previous results.
           <Suspense key={JSON.stringify(criteria)} fallback={<ResultsSkeleton />}>
-            <SearchResults criteria={criteria} />
+            <SearchResults criteria={criteria} buyer={buyer} />
           </Suspense>
         ) : (
           <StartPrompt />
@@ -70,24 +122,14 @@ async function SearchContent({ searchParams }: { searchParams: Promise<RawSearch
   );
 }
 
-// Distances are measured from the signed-in buyer's profile city. #28 adds a city picker
-// for everyone else.
-async function getBuyerOrigin(): Promise<{ origin: LatLng; cityName: string } | null> {
-  const profile = await getCurrentProfile();
-  if (!profile?.city_id) return null;
-
+async function SearchResults({
+  criteria,
+  buyer,
+}: {
+  criteria: SearchCriteria;
+  buyer: { origin: LatLng; cityName: string } | null;
+}) {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("cities")
-    .select("name, lat, lng")
-    .eq("id", profile.city_id)
-    .maybeSingle();
-  return data ? { origin: { lat: data.lat, lng: data.lng }, cityName: data.name } : null;
-}
-
-async function SearchResults({ criteria }: { criteria: SearchCriteria }) {
-  const supabase = await createClient();
-  const buyer = await getBuyerOrigin();
 
   let outcome;
   try {
@@ -118,14 +160,12 @@ async function SearchResults({ criteria }: { criteria: SearchCriteria }) {
         </h2>
         <p className="text-sm text-muted-foreground">
           {buyer ? (
-            <>Distances from {buyer.cityName}</>
-          ) : (
             <>
-              <Link href="/profile" className="underline underline-offset-2 hover:text-foreground">
-                Set your city
-              </Link>{" "}
-              to see distances
+              Straight-line distances from {buyer.cityName}
+              {criteria.radius !== null && ` · Within ${criteria.radius} km`}
             </>
+          ) : (
+            <>Select a city to see distances</>
           )}
         </p>
       </div>
@@ -161,10 +201,10 @@ async function SearchResults({ criteria }: { criteria: SearchCriteria }) {
       {results.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center">
           <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
-          <p className="font-medium">No listings fit a {vehicleLabel} yet</p>
+          <p className="font-medium">No matching listings for a {vehicleLabel}</p>
           <p className="max-w-md text-sm text-muted-foreground">
-            Check the make and model spelling, or try a different part. New parts get listed as sellers part out
-            vehicles.
+            Try increasing your search radius, adjusting your price or
+            condition filters, or checking your vehicle and part details.
           </p>
         </div>
       ) : (

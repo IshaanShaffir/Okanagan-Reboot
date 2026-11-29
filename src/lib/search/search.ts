@@ -11,15 +11,29 @@ import { matchCategory, type CategoryMatch, type CategoryOption } from "./match-
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
+export type SearchCondition = "new" | "used_good" | "used_fair" | "for_parts";
+
+export type SearchRadius = 25 | 50 | 100;
+
 export interface SearchFormValues {
   year: string;
   make: string;
   model: string;
   part: string;
+  city: string;
+  radius: string;
+  condition: string;
+  minPrice: string;
+  maxPrice: string;
 }
 
 export interface SearchCriteria extends SearchVehicle {
   part: string;
+  city: string | null;
+  radius: SearchRadius | null;
+  condition: SearchCondition | null;
+  minPriceCents: number | null;
+  maxPriceCents: number | null;
 }
 
 export interface ParsedSearch {
@@ -36,31 +50,104 @@ function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 }
 
+function parsePriceFilter(value: string): number | null {
+  if (!value || !/^\d+(\.\d{1,2})?$/.test(value)) {
+    return null;
+  }
+
+  const cents = Math.round(Number(value) * 100);
+
+  if (!Number.isSafeInteger(cents) || cents > 2147483647) {
+    return null;
+  }
+
+  return cents;
+}
+
 export function parseSearchParams(raw: RawSearchParams): ParsedSearch {
   const values: SearchFormValues = {
     year: first(raw.year),
     make: first(raw.make),
     model: first(raw.model),
     part: first(raw.part),
+    city: first(raw.city),
+    radius: first(raw.radius),
+    condition: first(raw.condition),
+    minPrice: first(raw.minPrice),
+    maxPrice: first(raw.maxPrice),
   };
 
   const submitted = Object.values(values).some(Boolean);
-  if (!submitted) return { values, criteria: null, errors: [] };
+
+  if (!submitted) {
+    return { values, criteria: null, errors: [] };
+  }
 
   const errors: string[] = [];
   const year = Number(values.year);
+
   if (!/^\d{4}$/.test(values.year) || year < MIN_YEAR || year > MAX_YEAR) {
     errors.push(`Enter a year between ${MIN_YEAR} and ${MAX_YEAR}.`);
   }
+
   if (!values.make) errors.push("Enter your vehicle's make.");
   if (!values.model) errors.push("Enter your vehicle's model.");
   if (!values.part) errors.push("Enter the part you're looking for.");
+
+  const radius = values.radius ? Number(values.radius) : null;
+
+  if (radius !== null && ![25, 50, 100].includes(radius)) {
+    errors.push("Select a valid search radius.");
+  }
+
+  const conditions: SearchCondition[] = [
+    "new",
+    "used_good",
+    "used_fair",
+    "for_parts",
+  ];
+
+  if (
+    values.condition &&
+    !conditions.includes(values.condition as SearchCondition)
+  ) {
+    errors.push("Select a valid condition.");
+  }
+
+  const minPriceCents = parsePriceFilter(values.minPrice);
+  const maxPriceCents = parsePriceFilter(values.maxPrice);
+
+  if (values.minPrice && minPriceCents === null) {
+    errors.push("Enter a valid minimum price.");
+  }
+
+  if (values.maxPrice && maxPriceCents === null) {
+    errors.push("Enter a valid maximum price.");
+  }
+
+  if (
+    minPriceCents !== null &&
+    maxPriceCents !== null &&
+    minPriceCents > maxPriceCents
+  ) {
+    errors.push("Minimum price cannot exceed maximum price.");
+  }
 
   return {
     values,
     criteria: errors.length
       ? null
-      : { year, make: values.make, model: values.model, part: values.part },
+      : {
+        year,
+        make: values.make,
+        model: values.model,
+        part: values.part,
+        city: values.city || null,
+        radius: radius as SearchRadius | null,
+        condition: (values.condition || null) as SearchCondition | null,
+        minPriceCents,
+        maxPriceCents,
+      },
     errors,
   };
 }
@@ -101,12 +188,13 @@ const FITMENT_RANK: Record<FitmentStatus, number> = {
   check_fitment: 1,
 };
 
-// Likely-compatible first, then nearest (when we know where the buyer is), then newest.
-// #28 replaces the distance tie-break with an explicit sort and radius filter.
+// Filter by radius, then sort by distance, fitment and creation date.
+// Distances are straight-line distances, not driving distances.
 export function buildResults(
   rows: ListingRow[],
   vehicle: SearchVehicle,
   origin: LatLng | null,
+  radius: SearchRadius | null = null,
 ): SearchResult[] {
   return rows
     .map((row) => {
@@ -147,10 +235,18 @@ export function buildResults(
       return { listing, fitment, createdAt: row.created_at };
     })
     .filter((r): r is SearchResult & { createdAt: string } => r !== null)
+    .filter((r) =>
+      radius === null ||
+      (
+        r.listing.distanceKm != null &&
+        r.listing.distanceKm <= radius
+      )
+    )
     .sort(
       (a, b) =>
+        (a.listing.distanceKm ?? Infinity) -
+        (b.listing.distanceKm ?? Infinity) ||
         FITMENT_RANK[a.fitment] - FITMENT_RANK[b.fitment] ||
-        (a.listing.distanceKm ?? Infinity) - (b.listing.distanceKm ?? Infinity) ||
         b.createdAt.localeCompare(a.createdAt),
     )
     .map(({ listing, fitment }) => ({ listing, fitment }));
@@ -204,11 +300,28 @@ export async function searchListings(
     ? query.in("category_id", match.categories.map((c) => c.id))
     : query.ilike("title", `%${escapeLike(criteria.part)}%`);
 
+  if (criteria.condition !== null) {
+    query = query.eq("condition", criteria.condition);
+  }
+
+  if (criteria.minPriceCents !== null) {
+    query = query.gte("price_cents", criteria.minPriceCents);
+  }
+
+  if (criteria.maxPriceCents !== null) {
+    query = query.lte("price_cents", criteria.maxPriceCents);
+  }
+
   const { data, error } = await query;
   if (error) throw new Error(`Searching listings: ${error.message}`);
 
   return {
     match,
-    results: buildResults((data ?? []) as unknown as ListingRow[], criteria, origin),
+    results: buildResults(
+      (data ?? []) as unknown as ListingRow[],
+      criteria,
+      origin,
+      criteria.radius,
+    ),
   };
 }
