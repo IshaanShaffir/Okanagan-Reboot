@@ -8,6 +8,10 @@ import { createClient } from "@/lib/supabase/client";
 import type { DecodedVehicle } from "@/lib/vin/schema";
 import { parseOdometerKm, validateVinInput } from "@/lib/vin/sell-vehicle";
 import { VehicleCard } from "@/components/vehicle-card";
+import {
+  VehiclePhotoUpload,
+  type VehiclePhotoUploadHandle,
+} from "@/components/vehicle-photo-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,6 +49,45 @@ export function SellVinForm({ cities }: SellVinFormProps) {
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [savedVehicleId, setSavedVehicleId] = React.useState<string | null>(null);
+  const [sellerId, setSellerId] = React.useState<string | null>(null);
+  const [photoUrls, setPhotoUrls] = React.useState<string[]>([]);
+  const [justSaved, setJustSaved] = React.useState(false);
+  const uploadRef = React.useRef<VehiclePhotoUploadHandle>(null);
+
+  /**
+   * If this VIN is already in the seller's garage, load that vehicle's details and
+   * photos straight after the decode. Without this, coming back to a vehicle you
+   * already added looks like an empty form until you save it a second time.
+   */
+  async function prefillFromGarage(decodedVin: string) {
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: existing, error } = await supabase
+        .from("vehicles")
+        .select("id, photo_urls, odometer_km, city_id")
+        .eq("seller_id", user.id)
+        .eq("vin", decodedVin)
+        .limit(1)
+        .maybeSingle();
+
+      if (error || !existing) return;
+
+      setSavedVehicleId(existing.id);
+      setSellerId(user.id);
+      setPhotoUrls(existing.photo_urls ?? []);
+      if (existing.odometer_km !== null) setOdometer(String(existing.odometer_km));
+      if (existing.city_id) setCityId(existing.city_id);
+    } catch (thrown) {
+      // A failed prefill is cosmetic — the decode still stands and saving still
+      // works, it just won't show what's already stored.
+      console.error("Couldn't load this vehicle from your garage", thrown);
+    }
+  }
 
   async function handleDecode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,6 +102,9 @@ export function SellVinForm({ cities }: SellVinFormProps) {
     setDecodeError(null);
     setVehicle(null);
     setSavedVehicleId(null);
+    setSellerId(null);
+    setPhotoUrls([]);
+    setJustSaved(false);
     setSaveError(null);
 
     try {
@@ -75,6 +121,7 @@ export function SellVinForm({ cities }: SellVinFormProps) {
       }
 
       setVehicle(body as DecodedVehicle);
+      await prefillFromGarage(validated.value);
     } catch {
       setDecodeError("Couldn't reach the VIN decoder, try again in a moment.");
     } finally {
@@ -129,7 +176,7 @@ export function SellVinForm({ cities }: SellVinFormProps) {
       // piling up duplicate rows (there's no unique constraint on seller+VIN).
       const { data: existing, error: lookupError } = await supabase
         .from("vehicles")
-        .select("id")
+        .select("id, photo_urls")
         .eq("seller_id", user.id)
         .eq("vin", vehicle.vin)
         .limit(1)
@@ -159,6 +206,11 @@ export function SellVinForm({ cities }: SellVinFormProps) {
       }
 
       setSavedVehicleId(data.id);
+      setSellerId(user.id);
+      setJustSaved(true);
+      // Photos already on this vehicle, so re-saving a VIN you'd added before
+      // doesn't let the uploader overwrite them with just the new ones.
+      setPhotoUrls(existing?.photo_urls ?? []);
       toast.success(existing ? "Vehicle updated." : "Vehicle saved.");
     } catch (thrown) {
       // getUser() and the queries can throw outright (offline, dropped
@@ -179,9 +231,14 @@ export function SellVinForm({ cities }: SellVinFormProps) {
     setCityId("");
     setSaveError(null);
     setSavedVehicleId(null);
+    setSellerId(null);
+    setPhotoUrls([]);
+    setJustSaved(false);
   }
 
-  const locked = savedVehicleId !== null;
+  // Fields lock once you've saved in this sitting. A vehicle loaded back out of the
+  // garage stays editable, so you can correct the odometer and save over it.
+  const locked = justSaved;
   const cityName = cities.find((city) => city.id === cityId)?.name ?? null;
   const odometerPreview = parseOdometerKm(odometer);
 
@@ -258,7 +315,13 @@ export function SellVinForm({ cities }: SellVinFormProps) {
                 body: vehicle.body,
                 odometerKm: odometerPreview.ok ? odometerPreview.value : null,
                 cityName,
+                photoUrl: photoUrls[0] ?? null,
               }}
+              onPhotoClick={
+                savedVehicleId && sellerId
+                  ? () => uploadRef.current?.openPicker()
+                  : undefined
+              }
             />
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -314,30 +377,63 @@ export function SellVinForm({ cities }: SellVinFormProps) {
             )}
 
             {locked ? (
-              <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                <p className="text-sm font-medium text-primary">
-                  Saved to your garage.
-                </p>
-                <div className="ms-auto flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={handleStartOver}>
-                    Add another vehicle
-                  </Button>
-                  <Button asChild>
-                    <Link href={`/sell/review?vehicle=${savedVehicleId}`}>
-                      Continue to parts
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  </Button>
-                </div>
-              </div>
+              <p className="border-t pt-4 text-sm font-medium text-primary">
+                Saved to your garage.
+              </p>
             ) : (
-              <Button onClick={handleSave} disabled={saving}>
-                {saving && (
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <div className="space-y-2">
+                {savedVehicleId && (
+                  <p className="text-sm text-muted-foreground">
+                    This VIN is already in your garage — saving updates it.
+                  </p>
                 )}
-                {saving ? "Saving…" : "Save vehicle"}
-              </Button>
+                <Button onClick={handleSave} disabled={saving}>
+                  {saving && (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  )}
+                  {saving
+                    ? "Saving…"
+                    : savedVehicleId
+                      ? "Update vehicle"
+                      : "Save vehicle"}
+                </Button>
+              </div>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {savedVehicleId && sellerId && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-heading text-base">Add photos</CardTitle>
+            <CardDescription>
+              Optional, but buyers trust a listing far more when they can see the
+              vehicle. Nothing here is analysed by AI — it&apos;s just for them to look
+              at.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <VehiclePhotoUpload
+              key={savedVehicleId}
+              ref={uploadRef}
+              vehicleId={savedVehicleId}
+              sellerId={sellerId}
+              initialUrls={photoUrls}
+              onPhotosChange={setPhotoUrls}
+            />
+
+            <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+              <Button variant="outline" onClick={handleStartOver}>
+                Add another vehicle
+              </Button>
+              <Button asChild className="ms-auto">
+                <Link href={`/sell/review?vehicle=${savedVehicleId}`}>
+                  Continue to parts
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
