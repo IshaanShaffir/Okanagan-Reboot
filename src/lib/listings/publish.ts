@@ -1,6 +1,6 @@
 import type { PublishPart } from "./schema";
 import type { PublishListingsRequest } from "./schema";
-import { createClient } from "@/lib/supabase/server";
+import type { createClient } from "@/lib/supabase/server";
 
 export function getListingCoordinates(
     lat: number,

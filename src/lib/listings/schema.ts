@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PART_CATEGORIES } from "@/lib/parts/categories";
+import { PART_CATEGORIES } from "../parts/categories";
 
 export const PublishPartSchema = z.object({
     title: z.string().trim().min(1).max(120),
