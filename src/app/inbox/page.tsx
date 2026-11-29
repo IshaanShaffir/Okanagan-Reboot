@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getConversations, getMessages } from "@/lib/messaging/queries";
 import { buildInbox, formatRelativeTime, type InboxEntry } from "@/lib/messaging/inbox";
+import { RealtimeMessages } from "@/components/realtime-messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -152,6 +153,7 @@ export default function InboxPage() {
         <h1 className="font-heading text-2xl font-bold sm:text-3xl">Inbox</h1>
         <p className="text-muted-foreground">Your conversations with buyers and sellers.</p>
       </div>
+      <RealtimeMessages />
       <Suspense fallback={<InboxSkeleton />}>
         <InboxContent />
       </Suspense>
