@@ -5,7 +5,11 @@ import { VinDecodeRequestSchema, DecodedVehicleSchema, type DecodedVehicle } fro
 import { decodeVinFromNhtsa, InvalidVinError } from "@/lib/vin/decode";
 import { AiPartsResponseSchema, type AiPartsResponse } from "@/lib/parts/schema";
 import { generateParts } from "@/lib/ai/generate-parts";
-import { getGeminiClient } from "@/lib/ai/client";
+import { AiProviderError, getAiClient } from "@/lib/ai/client";
+
+// Generation can take a while (model call + retries); generate-parts.ts keeps
+// itself to ~55s, so give the function headroom on Vercel.
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   let vin: string;
@@ -62,9 +66,15 @@ export async function POST(request: Request) {
 
   let parts: AiPartsResponse;
   try {
-    parts = await generateParts(getGeminiClient(), vin, vehicle);
+    parts = await generateParts(getAiClient(), vin, vehicle);
   } catch (error) {
     console.error("AI parts generation failed", error);
+    if (error instanceof AiProviderError && error.retryable) {
+      return NextResponse.json(
+        { error: "The AI service is busy right now, try again in a minute." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: "Couldn't generate parts for this vehicle, try again in a moment." },
       { status: 502 }

@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import type { GoogleGenAI } from "@google/genai";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
 import { generateParts } from "./generate-parts";
+import { AiProviderError, type ChatClient, type ChatRequest } from "./client";
 import type { DecodedVehicle } from "../vin/schema";
 
 const VIN = "19XFB2F59FE000001";
@@ -27,21 +30,30 @@ const VALID_PART = {
   notes: null,
 };
 
-function jsonResponse(body: unknown) {
-  return { text: JSON.stringify(body) };
+const json = (body: unknown) => JSON.stringify(body);
+const noSleep = () => Promise.resolve();
+
+/** Each entry is either a response string or an error to throw. */
+function fakeClient(...results: (string | Error)[]) {
+  const complete = vi.fn<(request: ChatRequest) => Promise<string>>();
+  for (const result of results) {
+    if (result instanceof Error) complete.mockRejectedValueOnce(result);
+    else complete.mockResolvedValueOnce(result);
+  }
+  return { client: { complete } satisfies ChatClient, complete };
 }
 
-function fakeClient(...responses: unknown[]): GoogleGenAI {
-  const generateContent = vi.fn();
-  responses.forEach((response) => generateContent.mockResolvedValueOnce(response));
-  return { models: { generateContent } } as unknown as GoogleGenAI;
-}
+const overloaded = () => new AiProviderError("AI request failed (503): high demand", 503, true);
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("generateParts", () => {
   it("returns a validated AiPartsResponse on a clean response", async () => {
-    const client = fakeClient(jsonResponse({ parts: [VALID_PART] }));
+    const { client } = fakeClient(json({ parts: [VALID_PART] }));
 
-    const result = await generateParts(client, VIN, VEHICLE);
+    const result = await generateParts(client, VIN, VEHICLE, { sleep: noSleep });
 
     expect(result.vin).toBe(VIN);
     expect(result.vehicle).toEqual(VEHICLE);
@@ -49,63 +61,113 @@ describe("generateParts", () => {
     expect(() => new Date(result.generated_at).toISOString()).not.toThrow();
   });
 
-  it("calls generateContent with the model from GEMINI_MODEL", async () => {
-    vi.stubEnv("GEMINI_MODEL", "gemini-test-model");
-    const client = fakeClient(jsonResponse({ parts: [VALID_PART] }));
+  it("defaults to glm-5.3-flash and sends the JSON schema", async () => {
+    const { client, complete } = fakeClient(json({ parts: [VALID_PART] }));
 
-    await generateParts(client, VIN, VEHICLE);
+    await generateParts(client, VIN, VEHICLE, { sleep: noSleep });
 
-    expect(client.models.generateContent).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "gemini-test-model" })
-    );
-    vi.unstubAllEnvs();
+    const request = complete.mock.calls[0][0];
+    expect(request.model).toBe("glm-5.3-flash");
+    expect(request.jsonSchema?.name).toBe("parts_inventory");
+    expect(request.signal).toBeInstanceOf(AbortSignal);
+    expect(request.messages[0].role).toBe("system");
+  });
+
+  it("uses the model from OPENCODE_MODEL", async () => {
+    vi.stubEnv("OPENCODE_MODEL", "kimi-k3");
+    const { client, complete } = fakeClient(json({ parts: [VALID_PART] }));
+
+    await generateParts(client, VIN, VEHICLE, { sleep: noSleep });
+
+    expect(complete.mock.calls[0][0].model).toBe("kimi-k3");
+  });
+
+  it("accepts JSON wrapped in ```json code fences", async () => {
+    const { client } = fakeClient("```json\n" + json({ parts: [VALID_PART] }) + "\n```");
+
+    const result = await generateParts(client, VIN, VEHICLE, { sleep: noSleep });
+
+    expect(result.parts).toEqual([VALID_PART]);
   });
 
   it("retries once when the response fails Zod validation, then succeeds", async () => {
-    const client = fakeClient(
-      jsonResponse({ parts: [{ ...VALID_PART, category: "Not A Real Category" }] }),
-      jsonResponse({ parts: [VALID_PART] })
+    const { client, complete } = fakeClient(
+      json({ parts: [{ ...VALID_PART, category: "Not A Real Category" }] }),
+      json({ parts: [VALID_PART] })
     );
 
-    const result = await generateParts(client, VIN, VEHICLE);
+    const result = await generateParts(client, VIN, VEHICLE, { sleep: noSleep });
 
     expect(result.parts).toEqual([VALID_PART]);
-    expect(client.models.generateContent).toHaveBeenCalledTimes(2);
+    expect(complete).toHaveBeenCalledTimes(2);
+    // The corrective retry shows the model its own bad output plus the error.
+    const retryMessages = complete.mock.calls[1][0].messages;
+    expect(retryMessages.at(-2)?.role).toBe("assistant");
+    expect(retryMessages.at(-1)?.content).toMatch(/didn't match the required shape/);
+    // Both calls belong to the same OpenCode session.
+    expect(complete.mock.calls[0][0].sessionId).toBeTruthy();
+    expect(complete.mock.calls[1][0].sessionId).toBe(complete.mock.calls[0][0].sessionId);
   });
 
   it("retries once when the response isn't valid JSON at all", async () => {
-    const client = fakeClient(
-      { text: "Sure, here are some parts..." },
-      jsonResponse({ parts: [VALID_PART] })
-    );
+    const { client, complete } = fakeClient("Sure, here are some parts...", json({ parts: [VALID_PART] }));
 
-    const result = await generateParts(client, VIN, VEHICLE);
+    const result = await generateParts(client, VIN, VEHICLE, { sleep: noSleep });
 
     expect(result.parts).toEqual([VALID_PART]);
-    expect(client.models.generateContent).toHaveBeenCalledTimes(2);
+    expect(complete).toHaveBeenCalledTimes(2);
   });
 
-  it("throws after exhausting retries on repeated invalid output", async () => {
-    const client = fakeClient(
-      jsonResponse({ parts: [] }), // fails min(1)
-      jsonResponse({ parts: [] })
+  it("rejects price_min > price_max (a rule JSON Schema can't express)", async () => {
+    const { client, complete } = fakeClient(
+      json({ parts: [{ ...VALID_PART, price_min: 200, price_max: 100 }] }),
+      json({ parts: [VALID_PART] })
     );
 
-    await expect(generateParts(client, VIN, VEHICLE)).rejects.toThrow(
+    const result = await generateParts(client, VIN, VEHICLE, { sleep: noSleep });
+
+    expect(result.parts).toEqual([VALID_PART]);
+    expect(complete).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws after exhausting shape retries on repeated invalid output", async () => {
+    const { client, complete } = fakeClient(json({ parts: [] }), json({ parts: [] }));
+
+    await expect(generateParts(client, VIN, VEHICLE, { sleep: noSleep })).rejects.toThrow(
       /AI parts generation failed after 2 attempts/
     );
-    expect(client.models.generateContent).toHaveBeenCalledTimes(2);
+    expect(complete).toHaveBeenCalledTimes(2);
   });
 
-  it("rejects a part whose price_min exceeds price_max even though the JSON schema can't express that", async () => {
-    const client = fakeClient(
-      jsonResponse({ parts: [{ ...VALID_PART, price_min: 200, price_max: 100 }] }),
-      jsonResponse({ parts: [VALID_PART] })
-    );
+  it("retries transient provider errors (e.g. 503 overload) with backoff, then succeeds", async () => {
+    const sleep = vi.fn<(ms: number) => Promise<void>>(() => Promise.resolve());
+    const { client, complete } = fakeClient(overloaded(), overloaded(), json({ parts: [VALID_PART] }));
 
-    const result = await generateParts(client, VIN, VEHICLE);
+    const result = await generateParts(client, VIN, VEHICLE, { sleep });
 
     expect(result.parts).toEqual([VALID_PART]);
-    expect(client.models.generateContent).toHaveBeenCalledTimes(2);
+    expect(complete).toHaveBeenCalledTimes(3);
+    expect(sleep).toHaveBeenCalledTimes(2);
+    expect(sleep.mock.calls[1][0]).toBeGreaterThan(sleep.mock.calls[0][0]);
+  });
+
+  it("gives up after 3 transient failures and surfaces a retryable error", async () => {
+    const { client, complete } = fakeClient(overloaded(), overloaded(), overloaded());
+
+    const error = await generateParts(client, VIN, VEHICLE, { sleep: noSleep }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(AiProviderError);
+    expect(error.retryable).toBe(true);
+    expect(complete).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry permanent provider errors (e.g. bad API key)", async () => {
+    const { client, complete } = fakeClient(new AiProviderError("AI request failed (401)", 401, false));
+
+    await expect(generateParts(client, VIN, VEHICLE, { sleep: noSleep })).rejects.toMatchObject({
+      status: 401,
+      retryable: false,
+    });
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 });
