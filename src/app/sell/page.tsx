@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { SellVinForm } from "@/components/sell-vin-form";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -10,6 +11,8 @@ export const metadata = {
 // Reading cities goes through the cookie-based client, so it has to stream in
 // behind Suspense or the page can't prerender (same pattern as the site header).
 async function VinFormWithCities() {
+  // Per-request (reads the session); see the cacheComponents note on /listings/[id].
+  await connection();
   const supabase = await createClient();
   const { data: cities, error } = await supabase
     .from("cities")

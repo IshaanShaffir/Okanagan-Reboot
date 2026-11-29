@@ -55,9 +55,10 @@ export function ListingRow({
         busy && "opacity-60"
       )}
     >
-      <div className="min-w-0 flex-1">
+      {/* Phones: the title gets its own line (and may wrap); the rest sits below it. */}
+      <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
         <div className="flex items-center gap-1.5">
-          <span className="truncate font-medium">{listing.title}</span>
+          <span className="line-clamp-2 font-medium sm:line-clamp-none sm:truncate">{listing.title}</span>
           {listing.aiSuggested && (
             <Sparkles
               className="size-3.5 shrink-0 text-ai"
@@ -72,7 +73,7 @@ export function ListingRow({
         )}
       </div>
 
-      <span className="w-20 shrink-0 text-right font-medium tabular-nums">
+      <span className="shrink-0 font-medium tabular-nums sm:w-20 sm:text-right">
         {formatCents(listing.priceCents)}
       </span>
 
