@@ -140,24 +140,25 @@ export function ValuationResult({ valuation }: ValuationResultProps) {
           return (
             <Card
               key={key}
-              className={cn(
-                "relative",
-                isBest && "border-primary ring-1 ring-primary"
-              )}
+              className={cn(isBest && "ring-2 ring-primary")}
             >
               <CardContent className="space-y-2">
-                {isBest && (
-                  <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
-                    <Check className="size-3" aria-hidden="true" />
-                    Best return
-                  </span>
-                )}
-                <div className="flex items-center gap-1.5 text-sm font-medium">
-                  <meta.icon
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  {meta.label}
+                {/* In the card's flow, not overlapping its edge: Card sets
+                    overflow-hidden, which clips anything positioned outside it. */}
+                <div className="flex min-h-5.5 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <div className="flex items-center gap-1.5 text-sm font-medium">
+                    <meta.icon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    {meta.label}
+                  </div>
+                  {isBest && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                      <Check className="size-3" aria-hidden="true" />
+                      Best return
+                    </span>
+                  )}
                 </div>
                 <p
                   className={cn(
