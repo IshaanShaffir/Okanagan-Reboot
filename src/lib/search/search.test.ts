@@ -11,7 +11,17 @@ import {
 describe("parseSearchParams", () => {
   it("returns no criteria and no errors before the form is submitted", () => {
     expect(parseSearchParams({})).toEqual({
-      values: { year: "", make: "", model: "", part: "" },
+      values: {
+        year: "",
+        make: "",
+        model: "",
+        part: "",
+        city: "",
+        radius: "",
+        condition: "",
+        minPrice: "",
+        maxPrice: "",
+      },
       criteria: null,
       errors: [],
       city: null,
@@ -31,9 +41,25 @@ describe("parseSearchParams", () => {
   });
 
   it("parses a complete search, trimming whitespace", () => {
-    const parsed = parseSearchParams({ year: "2015", make: " Honda ", model: "Civic", part: "headlamp " });
+    const parsed = parseSearchParams({
+      year: "2015",
+      make: " Honda ",
+      model: "Civic",
+      part: "headlamp ",
+    });
+
     expect(parsed.errors).toEqual([]);
-    expect(parsed.criteria).toEqual({ year: 2015, make: "Honda", model: "Civic", part: "headlamp" });
+    expect(parsed.criteria).toEqual({
+      year: 2015,
+      make: "Honda",
+      model: "Civic",
+      part: "headlamp",
+      city: null,
+      radius: null,
+      condition: null,
+      minPriceCents: null,
+      maxPriceCents: null,
+    });
   });
 
   it("takes the first value of repeated params", () => {
@@ -54,6 +80,99 @@ describe("parseSearchParams", () => {
     expect(parseSearchParams({ ...base, year: "1949" }).criteria).toBeNull();
     expect(parseSearchParams({ ...base, year: String(MAX_YEAR + 1) }).criteria).toBeNull();
     expect(parseSearchParams({ ...base, year: "2015.5" }).criteria).toBeNull();
+  });
+  it("parses valid optional filters", () => {
+    const parsed = parseSearchParams({
+      year: "2015",
+      make: "Honda",
+      model: "Civic",
+      part: "headlight",
+      city: "kelowna",
+      radius: "50",
+      condition: "used_good",
+      minPrice: "25.50",
+      maxPrice: "200",
+    });
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.criteria).toMatchObject({
+      city: "kelowna",
+      radius: 50,
+      condition: "used_good",
+      minPriceCents: 2550,
+      maxPriceCents: 20000,
+    });
+  });
+
+  it("rejects an invalid radius", () => {
+    const parsed = parseSearchParams({
+      year: "2015",
+      make: "Honda",
+      model: "Civic",
+      part: "headlight",
+      radius: "75",
+    });
+
+    expect(parsed.criteria).toBeNull();
+    expect(parsed.errors).toContain("Select a valid search radius.");
+  });
+
+  it("rejects an invalid condition", () => {
+    const parsed = parseSearchParams({
+      year: "2015",
+      make: "Honda",
+      model: "Civic",
+      part: "headlight",
+      condition: "unknown",
+    });
+
+    expect(parsed.criteria).toBeNull();
+    expect(parsed.errors).toContain("Select a valid condition.");
+  });
+
+  it.each(["-10", "abc", "12.999", "21474836.48"])(
+    "rejects an invalid price: %s",
+    (price) => {
+      const parsed = parseSearchParams({
+        year: "2015",
+        make: "Honda",
+        model: "Civic",
+        part: "headlight",
+        minPrice: price,
+      });
+
+      expect(parsed.criteria).toBeNull();
+      expect(parsed.errors).toContain("Enter a valid minimum price.");
+    },
+  );
+
+  it("rejects a minimum price greater than the maximum", () => {
+    const parsed = parseSearchParams({
+      year: "2015",
+      make: "Honda",
+      model: "Civic",
+      part: "headlight",
+      minPrice: "200",
+      maxPrice: "100",
+    });
+
+    expect(parsed.criteria).toBeNull();
+    expect(parsed.errors).toContain(
+      "Minimum price cannot exceed maximum price.",
+    );
+  });
+
+  it("accepts zero as a valid price", () => {
+    const parsed = parseSearchParams({
+      year: "2015",
+      make: "Honda",
+      model: "Civic",
+      part: "headlight",
+      minPrice: "0",
+    });
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.criteria?.minPriceCents).toBe(0);
   });
 });
 
@@ -147,7 +266,7 @@ describe("buildResults", () => {
     expect(results.map((r) => r.listing.id)).toEqual(["fits"]);
   });
 
-  it("orders likely-compatible first, then nearest, then newest", () => {
+  it("orders nearest first, then fitment, then newest", () => {
     const vernon = { lat: 50.267, lng: -119.272 };
     const results = buildResults(
       [
@@ -162,8 +281,72 @@ describe("buildResults", () => {
     expect(results.map((r) => r.listing.id)).toEqual([
       "likely-near-new",
       "likely-near-old",
-      "likely-far",
       "check-near",
+      "likely-far",
+    ]);
+  });
+  it("only includes listings within the selected radius", () => {
+    const vernon = { lat: 50.267, lng: -119.272 };
+
+    const results = buildResults(
+      [
+        row({ id: "kelowna" }),
+        row({ id: "vernon", ...vernon }),
+      ],
+      vehicle,
+      kelowna,
+      25,
+    );
+
+    expect(results.map((r) => r.listing.id)).toEqual(["kelowna"]);
+  });
+
+  it("includes more listings when the radius increases", () => {
+    const vernon = { lat: 50.267, lng: -119.272 };
+
+    const results = buildResults(
+      [
+        row({ id: "kelowna" }),
+        row({ id: "vernon", ...vernon }),
+      ],
+      vehicle,
+      kelowna,
+      50,
+    );
+
+    expect(results.map((r) => r.listing.id)).toEqual([
+      "kelowna",
+      "vernon",
+    ]);
+  });
+
+  it("excludes listings with unknown distances when a radius is selected", () => {
+    const results = buildResults(
+      [
+        row({ id: "known" }),
+        row({ id: "unknown", lat: null, lng: null }),
+      ],
+      vehicle,
+      kelowna,
+      100,
+    );
+
+    expect(results.map((r) => r.listing.id)).toEqual(["known"]);
+  });
+
+  it("places unknown distances last when no radius is selected", () => {
+    const results = buildResults(
+      [
+        row({ id: "unknown", lat: null, lng: null }),
+        row({ id: "known" }),
+      ],
+      vehicle,
+      kelowna,
+    );
+
+    expect(results.map((r) => r.listing.id)).toEqual([
+      "known",
+      "unknown",
     ]);
   });
 });
