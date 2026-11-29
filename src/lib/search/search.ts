@@ -27,6 +27,9 @@ export interface ParsedSearch {
   // Null until the form has been submitted with every field valid.
   criteria: SearchCriteria | null;
   errors: string[];
+  // The "Near" city: null when the URL doesn't say (use the profile city), "" when the
+  // buyer picked "Anywhere", otherwise a city name.
+  city: string | null;
 }
 
 export const MIN_YEAR = 1950;
@@ -44,8 +47,11 @@ export function parseSearchParams(raw: RawSearchParams): ParsedSearch {
     part: first(raw.part),
   };
 
+  const city = raw.city === undefined ? null : first(raw.city);
+
+  // City alone isn't a search, so it doesn't trigger the "enter a year" errors.
   const submitted = Object.values(values).some(Boolean);
-  if (!submitted) return { values, criteria: null, errors: [] };
+  if (!submitted) return { values, criteria: null, errors: [], city };
 
   const errors: string[] = [];
   const year = Number(values.year);
@@ -62,7 +68,33 @@ export function parseSearchParams(raw: RawSearchParams): ParsedSearch {
       ? null
       : { year, make: values.make, model: values.model, part: values.part },
     errors,
+    city,
   };
+}
+
+export interface CityRow {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+/**
+ * The city distances are measured from: the one picked in the form, else the buyer's
+ * profile city. "Anywhere" (an empty pick) means no distances, even for a signed-in
+ * buyer; an unknown name falls back to the profile city.
+ */
+export function resolveOriginCity(
+  cities: CityRow[],
+  requested: string | null,
+  profileCityId: string | null,
+): CityRow | null {
+  if (requested === "") return null;
+  if (requested) {
+    const picked = cities.find((c) => c.name.toLowerCase() === requested.toLowerCase());
+    if (picked) return picked;
+  }
+  return cities.find((c) => c.id === profileCityId) ?? null;
 }
 
 // ---------------------------------------------------------------------------
