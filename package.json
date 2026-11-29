@@ -10,7 +10,8 @@
     "test": "vitest run",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --linked > src/lib/supabase/types.ts",
-    "test:rls": "bash scripts/test-rls.sh"
+    "test:rls": "bash scripts/test-rls.sh",
+    "seed:marketplace": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/seed-marketplace.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
