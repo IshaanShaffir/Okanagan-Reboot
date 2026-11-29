@@ -9,6 +9,7 @@ import { getConversation, getMessages } from "@/lib/messaging/queries";
 import { displayName, formatRelativeTime, isUnreadFor } from "@/lib/messaging/inbox";
 import { formatPriceCents, isListingId } from "@/lib/listings/detail";
 import { MarkThreadRead } from "@/components/mark-thread-read";
+import { RealtimeMessages } from "@/components/realtime-messages";
 import { ThreadReplyForm } from "@/components/thread-reply-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,6 +43,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-4">
       <MarkThreadRead conversationId={conversation.id} unread={unread} />
+      <RealtimeMessages conversationId={conversation.id} />
 
       <Card className="py-3">
         <CardContent className="flex items-center gap-3 px-4">
