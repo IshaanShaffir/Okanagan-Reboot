@@ -1,7 +1,7 @@
 import { cache, Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import { User } from "lucide-react";
+import { RefreshCcw, User } from "lucide-react";
 import { getCurrentProfile, getSessionUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getUnreadCount } from "@/lib/messaging/queries";
@@ -20,7 +20,7 @@ const navLinks = [
 ];
 
 const desktopLinkClass =
-  "whitespace-nowrap rounded-md px-2 py-1 text-muted-foreground transition-colors hover:text-foreground";
+  "whitespace-nowrap rounded-md px-1 py-1 text-foreground/80 transition-colors hover:text-primary";
 const mobileLinkClass =
   "flex min-h-12 items-center rounded-md px-3 text-base text-foreground transition-colors hover:bg-muted";
 
@@ -110,7 +110,12 @@ async function HeaderAuth({ layout }: { layout: "desktop" | "mobile" }) {
       <Button asChild variant={mobile ? "outline" : "ghost"} size={mobile ? "lg" : "sm"} className={cn(mobile && "h-11 flex-1")}>
         <Link href="/signup">Sign up</Link>
       </Button>
-      <Button asChild size={mobile ? "lg" : "sm"} className={cn(mobile && "h-11 flex-1")}>
+      <Button
+        asChild
+        variant="outline"
+        size={mobile ? "lg" : "sm"}
+        className={cn("rounded-lg border-foreground/30 bg-transparent px-3.5", mobile ? "h-11 flex-1" : "h-8")}
+      >
         <Link href="/login">Sign in</Link>
       </Button>
     </div>
@@ -120,7 +125,7 @@ async function HeaderAuth({ layout }: { layout: "desktop" | "mobile" }) {
 function HeaderAuthFallback() {
   return (
     <div className="flex items-center gap-2">
-      <Button asChild size="sm">
+      <Button asChild variant="outline" size="sm" className="h-8 rounded-lg border-foreground/30 bg-transparent px-3.5">
         <Link href="/login">Sign in</Link>
       </Button>
     </div>
@@ -140,18 +145,26 @@ function NavLink({ href, label, className }: { href: string; label: string; clas
   );
 }
 
+export function Logo({ className }: { className?: string }) {
+  return (
+    <Link href="/" className={cn("group inline-flex items-center gap-2", className)}>
+      <RefreshCcw
+        className="size-7 text-primary transition-transform duration-500 group-hover:-rotate-180"
+        strokeWidth={2.5}
+        aria-hidden="true"
+      />
+      <span className="font-heading text-xl font-bold tracking-tight text-foreground">PartCycle</span>
+    </Link>
+  );
+}
+
 export function SiteHeader() {
   return (
-    <header className="relative border-b bg-background">
+    <header className="sticky top-0 z-40 border-b border-foreground/10 bg-background/75 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-        <Link
-          href="/"
-          className="font-heading text-xl font-bold tracking-tight text-primary"
-        >
-          PartCycle
-        </Link>
+        <Logo />
 
-        <nav aria-label="Main" className="hidden items-center gap-4 text-sm lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-5 text-sm lg:flex">
           {navLinks.map((link) => (
             <NavLink key={link.href} {...link} className={desktopLinkClass} />
           ))}

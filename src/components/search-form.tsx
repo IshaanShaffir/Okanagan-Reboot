@@ -10,6 +10,8 @@ export interface SearchFormProps {
     selectedCity?: string;
     className?: string;
     showFilters?: boolean;
+    /** "hero": the landing page's taller two-row layout (vehicle, then part + city + button). */
+    variant?: "default" | "hero";
 }
 
 const EMPTY: SearchFormValues = {
@@ -32,8 +34,12 @@ export function SearchForm({
     selectedCity = "",
     className,
     showFilters = false,
+    variant = "default",
 }: SearchFormProps) {
     const showCity = cities !== undefined && cities.length > 0;
+    const hero = variant === "hero" && !showFilters;
+    const control = hero ? "h-11 bg-background/40" : undefined;
+    const heroSpan = (span: string) => (hero ? span : undefined);
 
     return (
         <form
@@ -42,18 +48,21 @@ export function SearchForm({
             role="search"
             className={cn(
                 "grid gap-3 rounded-xl border bg-card p-4 shadow-xs lg:items-end",
-                showFilters
+                hero
+                    ? "sm:grid-cols-12 sm:items-end"
+                    : showFilters
                     ? "sm:grid-cols-2 lg:grid-cols-5"
                     : "sm:grid-cols-[6rem_1fr_1fr]",
-                !showFilters &&
+                !showFilters && !hero &&
                     (showCity
                         ? "lg:grid-cols-[6rem_1fr_1fr_1.4fr_10rem_auto]"
                         : "lg:grid-cols-[6rem_1fr_1fr_1.5fr_auto]"),
                 className,
             )}
         >
-            <Field label="Year" htmlFor="search-year">
+            <Field label="Year" htmlFor="search-year" className={heroSpan("sm:col-span-3")}>
                 <Input
+                    className={control}
                     id="search-year"
                     name="year"
                     type="number"
@@ -66,8 +75,9 @@ export function SearchForm({
                 />
             </Field>
 
-            <Field label="Make" htmlFor="search-make">
+            <Field label="Make" htmlFor="search-make" className={heroSpan("sm:col-span-4")}>
                 <Input
+                    className={control}
                     id="search-make"
                     name="make"
                     placeholder="Honda"
@@ -77,8 +87,9 @@ export function SearchForm({
                 />
             </Field>
 
-            <Field label="Model" htmlFor="search-model">
+            <Field label="Model" htmlFor="search-model" className={heroSpan("sm:col-span-5")}>
                 <Input
+                    className={control}
                     id="search-model"
                     name="model"
                     placeholder="Civic"
@@ -92,7 +103,9 @@ export function SearchForm({
                 label="Part"
                 htmlFor="search-part"
                 className={
-                    showFilters
+                    hero
+                        ? showCity ? "sm:col-span-5" : "sm:col-span-9"
+                        : showFilters
                         ? "lg:col-span-2"
                         : cn(
                             showCity ? "sm:col-span-2" : "sm:col-span-3",
@@ -101,6 +114,7 @@ export function SearchForm({
                 }
             >
                 <Input
+                    className={control}
                     id="search-part"
                     name="part"
                     placeholder="Headlight, alternator, side mirror…"
@@ -111,12 +125,15 @@ export function SearchForm({
             </Field>
 
             {showCity && (
-                <Field label="Near" htmlFor="search-city">
+                <Field label="Near" htmlFor="search-city" className={heroSpan("sm:col-span-4")}>
                     <select
                         id="search-city"
                         name="city"
                         defaultValue={selectedCity}
-                        className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+                        className={cn(
+                            "w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30",
+                            hero ? "h-11 dark:bg-background/40" : "h-8",
+                        )}
                     >
                         <option value="">Anywhere</option>
                         {cities.map((city) => (
@@ -189,8 +206,11 @@ export function SearchForm({
 
             <Button
                 type="submit"
+                size={hero ? "lg" : "default"}
                 className={
-                    showFilters
+                    hero
+                        ? "h-11 px-5 font-semibold sm:col-span-3"
+                        : showFilters
                         ? "sm:col-span-2 lg:col-span-5"
                         : "sm:col-span-3 lg:col-span-1"
                 }
