@@ -152,8 +152,7 @@ npx supabase db push
 
 ### 5. Populate the Database (Optional)
 
-Load sample sellers, vehicles, and approximately 600 listings to explore
-the marketplace with demonstration data.
+Load sample sellers, vehicles, and listings to explore the marketplace with demonstration data.
 
 ```bash
 npm run seed:marketplace
