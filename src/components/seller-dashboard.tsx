@@ -1,0 +1,232 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { ArrowRight, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import {
+  formatCents,
+  summariseListings,
+  type DashboardListing,
+  type ListingStatus,
+  type VehicleWithListings,
+} from "@/lib/listings/dashboard";
+import { EditListingDialog, type ListingEdits } from "@/components/edit-listing-dialog";
+import { ListingRow } from "@/components/listing-row";
+import { VehicleCard } from "@/components/vehicle-card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+
+export interface SellerDashboardProps {
+  groups: VehicleWithListings[];
+}
+
+export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps) {
+  const [groups, setGroups] = React.useState(initialGroups);
+  const [busyIds, setBusyIds] = React.useState<ReadonlySet<string>>(new Set());
+  const [editing, setEditing] = React.useState<DashboardListing | null>(null);
+
+  function findListing(listingId: string): DashboardListing | null {
+    for (const group of groups) {
+      const found = group.listings.find((listing) => listing.id === listingId);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  /** Apply a change locally and recompute that vehicle's summary with it. */
+  function patchListing(listingId: string, patch: Partial<DashboardListing>) {
+    setGroups((previous) =>
+      previous.map((group) => {
+        if (!group.listings.some((listing) => listing.id === listingId)) {
+          return group;
+        }
+        const listings = group.listings.map((listing) =>
+          listing.id === listingId ? { ...listing, ...patch } : listing
+        );
+        return { ...group, listings, summary: summariseListings(listings) };
+      })
+    );
+  }
+
+  function setBusy(listingId: string, busy: boolean) {
+    setBusyIds((previous) => {
+      const next = new Set(previous);
+      if (busy) next.add(listingId);
+      else next.delete(listingId);
+      return next;
+    });
+  }
+
+  async function handleStatusChange(listingId: string, status: ListingStatus) {
+    const previous = findListing(listingId);
+    if (!previous || busyIds.has(listingId)) return;
+
+    setBusy(listingId, true);
+    patchListing(listingId, { status });
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("listings")
+        .update({ status })
+        .eq("id", listingId);
+
+      if (error) {
+        console.error("Failed to change listing status", error);
+        patchListing(listingId, { status: previous.status });
+        toast.error("Couldn't update that listing, try again in a moment.");
+        return;
+      }
+
+      toast.success(
+        status === "sold"
+          ? "Marked as sold."
+          : status === "draft"
+            ? "Listing unpublished."
+            : "Listing published."
+      );
+    } catch (thrown) {
+      console.error("Failed to change listing status", thrown);
+      patchListing(listingId, { status: previous.status });
+      toast.error("Couldn't update that listing, try again in a moment.");
+    } finally {
+      setBusy(listingId, false);
+    }
+  }
+
+  async function handleSave(listingId: string, edits: ListingEdits) {
+    const previous = findListing(listingId);
+    if (!previous) return false;
+
+    setBusy(listingId, true);
+    patchListing(listingId, edits);
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("listings")
+        .update({
+          price_cents: edits.priceCents,
+          condition: edits.condition,
+          description: edits.description,
+        })
+        .eq("id", listingId);
+
+      if (error) {
+        console.error("Failed to save listing", error);
+        patchListing(listingId, {
+          priceCents: previous.priceCents,
+          condition: previous.condition,
+          description: previous.description,
+        });
+        return false;
+      }
+
+      toast.success("Listing updated.");
+      return true;
+    } catch (thrown) {
+      console.error("Failed to save listing", thrown);
+      patchListing(listingId, {
+        priceCents: previous.priceCents,
+        condition: previous.condition,
+        description: previous.description,
+      });
+      return false;
+    } finally {
+      setBusy(listingId, false);
+    }
+  }
+
+  const overall = summariseListings(groups.flatMap((group) => group.listings));
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-x-10 gap-y-4">
+          <div>
+            <p className="text-sm text-muted-foreground">Vehicles</p>
+            <p className="font-heading text-2xl font-bold">{groups.length}</p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Live listings</p>
+            <p className="font-heading text-2xl font-bold">{overall.published}</p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Sold</p>
+            <p className="font-heading text-2xl font-bold">{overall.sold}</p>
+          </div>
+          <div className="ms-auto text-right">
+            <p className="text-sm text-muted-foreground">Value listed</p>
+            <p className="font-heading text-2xl font-bold text-primary">
+              {formatCents(overall.publishedValueCents)}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {groups.map(({ vehicle, listings, summary }) => (
+        <section key={vehicle.id} className="space-y-3">
+          <VehicleCard compact vehicle={vehicle} />
+
+          <Card className="overflow-hidden py-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
+              <span>
+                {summary.total === 0
+                  ? "No parts listed yet"
+                  : `${summary.total} ${summary.total === 1 ? "listing" : "listings"} · ${summary.published} live · ${summary.sold} sold${summary.draft > 0 ? ` · ${summary.draft} unpublished` : ""}`}
+              </span>
+              {summary.published > 0 && (
+                <span className="font-medium text-foreground">
+                  {formatCents(summary.publishedValueCents)} listed
+                </span>
+              )}
+            </div>
+
+            {listings.length === 0 ? (
+              <div className="flex flex-wrap items-center gap-3 px-4 py-5">
+                <p className="text-sm text-muted-foreground">
+                  Nothing listed for this vehicle yet.
+                </p>
+                <Button asChild size="sm" variant="outline" className="ms-auto">
+                  <Link href={`/sell/review?vehicle=${vehicle.id}`}>
+                    <Plus className="size-4" aria-hidden="true" />
+                    List its parts
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <div className="divide-y">
+                {listings.map((listing) => (
+                  <ListingRow
+                    key={listing.id}
+                    listing={listing}
+                    busy={busyIds.has(listing.id)}
+                    onEdit={setEditing}
+                    onStatusChange={handleStatusChange}
+                  />
+                ))}
+              </div>
+            )}
+          </Card>
+        </section>
+      ))}
+
+      <div className="flex justify-center border-t pt-6">
+        <Button asChild variant="outline">
+          <Link href="/sell">
+            Add another vehicle
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      </div>
+
+      <EditListingDialog
+        listing={editing}
+        onClose={() => setEditing(null)}
+        onSave={handleSave}
+      />
+    </div>
+  );
+}

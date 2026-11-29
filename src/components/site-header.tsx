@@ -9,6 +9,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 const navLinks = [
   { href: "/search", label: "Find parts" },
   { href: "/sell", label: "Sell a vehicle" },
+  { href: "/dashboard", label: "Your garage" },
   { href: "/valuation", label: "Valuation" },
   { href: "/inbox", label: "Inbox" },
 ];
