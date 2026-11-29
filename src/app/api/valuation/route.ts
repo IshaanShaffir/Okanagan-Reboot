@@ -65,7 +65,16 @@ export async function POST(request: Request) {
 
     if (cached?.parts_json) {
       const parsedParts = AiPartsResponseSchema.safeParse(cached.parts_json);
-      if (parsedParts.success) cachedParts = parsedParts.data;
+      if (parsedParts.success) {
+        cachedParts = parsedParts.data;
+      } else {
+        // Falling through to generation would silently spend a model call on a
+        // VIN we thought was cached, so say so rather than swallowing it.
+        console.error(
+          `Cached parts for ${vin} failed the #13 contract; regenerating`,
+          parsedParts.error.issues
+        );
+      }
     }
 
     if (cached?.decoded_json) {
