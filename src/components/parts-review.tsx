@@ -475,7 +475,7 @@ function PublishBar({
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-foreground/10 bg-background/85 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md">
             <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
                 <div className="min-w-0 flex-1">
-                    <p className="font-heading text-lg font-bold">
+                    <p className="font-heading tracking-tight text-lg font-semibold">
                         {count} {count === 1 ? "part" : "parts"}
                         <span className="text-muted-foreground"> · </span>
                         <span className="text-primary">{cad(total)}</span>

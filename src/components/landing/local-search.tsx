@@ -8,6 +8,7 @@ import { ChevronDown, ChevronRight, MapPin } from "lucide-react";
 import { byDistance, formatDollars, formatKm, spreadOverlapping } from "@/lib/landing/landing";
 import type { LandingListing } from "@/lib/landing/queries";
 import { PartIcon } from "@/components/landing/part-icon";
+import { useIsActive } from "@/lib/use-is-active";
 
 const LocalMap = dynamic(() => import("@/components/landing/local-map"), {
   ssr: false,
@@ -33,6 +34,7 @@ const LIST_SIZE = 3;
 
 export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSearchProps) {
   const router = useRouter();
+  const active = useIsActive();
   const [cityName, setCityName] = React.useState(defaultCity);
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null);
 
@@ -49,19 +51,20 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
   }));
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,1.35fr)] lg:items-stretch">
+    <div className="reveal grid gap-5 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,1.35fr)] lg:items-stretch">
       <div className="space-y-4">
-        <h2 className="font-display text-3xl sm:text-4xl">Search locally</h2>
-        <p className="text-muted-foreground sm:text-lg">
-          Find compatible used parts near you in the Okanagan.
-        </p>
+        <h2 className="font-display text-4xl sm:text-5xl">
+          Closer
+          <br />
+          <span className="text-muted-foreground">than you think.</span>
+        </h2>
         <label className="relative inline-flex items-center">
           <span className="sr-only">Your city</span>
           <MapPin className="pointer-events-none absolute left-3 size-4 text-primary" aria-hidden="true" />
           <select
             value={city.name}
             onChange={(event) => setCityName(event.target.value)}
-            className="h-11 appearance-none rounded-xl border border-foreground/20 bg-card pr-9 pl-9 text-sm font-medium outline-none transition-colors hover:border-primary/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="h-11 cursor-pointer appearance-none border border-white/15 bg-card pr-9 pl-9 font-mono text-xs tracking-[0.08em] uppercase outline-none transition-colors hover:border-primary/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
           >
             {cities.map((c) => (
               <option key={c.name} value={c.name}>
@@ -71,13 +74,13 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
           </select>
           <ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted-foreground" aria-hidden="true" />
         </label>
-        <p className="text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">{nearby.length}</span>{" "}
+        <p className="font-mono text-xs tracking-[0.06em] text-muted-foreground uppercase">
+          <span className="text-primary">{nearby.length}</span>{" "}
           {partName.toLowerCase()} {nearby.length === 1 ? "listing" : "listings"} within {RADIUS_KM} km of {city.name}.
         </p>
       </div>
 
-      <ul className="divide-y divide-foreground/10 overflow-hidden rounded-2xl border border-foreground/10 bg-card/80">
+      <ul className="divide-y divide-white/10 overflow-hidden border border-white/10 bg-card">
         {shown.map((listing) => (
           <li key={listing.id}>
             <Link
@@ -86,8 +89,8 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
               onMouseLeave={() => setHighlightedId(null)}
               onFocus={() => setHighlightedId(listing.id)}
               onBlur={() => setHighlightedId(null)}
-              className={`flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-foreground/5 ${
-                highlightedId === listing.id ? "bg-foreground/5" : ""
+              className={`group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.04] ${
+                highlightedId === listing.id ? "bg-white/[0.04]" : ""
               }`}
             >
               <PartIcon category={listing.categoryName} className="size-11" />
@@ -102,8 +105,8 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
                   {formatKm(listing.distanceKm)} · {listing.cityName ?? "Okanagan"}
                 </p>
               </div>
-              <span className="font-heading text-sm font-bold">{formatDollars(listing.priceCents)}</span>
-              <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+              <span className="font-mono text-sm">{formatDollars(listing.priceCents)}</span>
+              <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -113,7 +116,7 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
         <li>
           <Link
             href={`/search?${new URLSearchParams({ part: partName, city: city.name })}`}
-            className="flex items-center justify-center gap-1 px-4 py-3 text-xs font-medium text-primary hover:underline"
+            className="sweep flex items-center justify-center gap-1 px-4 py-3.5 font-mono text-[11px] tracking-[0.1em] text-primary uppercase"
           >
             Search every {partName.toLowerCase()} near {city.name}
             <ChevronRight className="size-3.5" aria-hidden="true" />
@@ -121,7 +124,8 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
         </li>
       </ul>
 
-      <div className="relative h-80 overflow-hidden rounded-2xl border border-foreground/10 lg:h-auto lg:min-h-72">
+      <div className="relative h-80 overflow-hidden border border-white/10 lg:h-auto lg:min-h-72">
+        {active ? (
         <LocalMap
           origin={city}
           radiusKm={RADIUS_KM}
@@ -130,7 +134,10 @@ export function LocalSearch({ listings, cities, defaultCity, partName }: LocalSe
           onPinHover={setHighlightedId}
           onPinClick={(id) => router.push(`/listings/${id}`)}
         />
-        <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/5" />
+        ) : (
+          <div className="size-full animate-pulse bg-muted" />
+        )}
+        
       </div>
     </div>
   );

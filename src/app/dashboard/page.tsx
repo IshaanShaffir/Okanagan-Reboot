@@ -13,6 +13,7 @@ import { toWeightKg } from "@/lib/impact/impact";
 import { SellerDashboard } from "@/components/seller-dashboard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata = {
   title: "Your garage · PartCycle",
@@ -122,15 +123,16 @@ function DashboardSkeleton() {
 export default function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:py-14">
-      <div className="mb-8 space-y-2">
-        <h1 className="font-heading text-2xl font-bold sm:text-3xl">
-          Your garage
-        </h1>
-        <p className="text-muted-foreground">
-          Everything you&apos;ve listed, grouped by vehicle. Edit a price, mark a
-          part sold, or take one off the market.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Dashboard"
+        title="Your garage"
+        description={<>Everything you&apos;ve listed, grouped by vehicle. Edit a price, mark a part sold, or take one off the market.</>}
+        actions={
+          <Button asChild>
+            <Link href="/sell">Add a vehicle</Link>
+          </Button>
+        }
+      />
 
       <Suspense fallback={<DashboardSkeleton />}>
         <DashboardContent />

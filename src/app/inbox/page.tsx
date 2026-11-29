@@ -12,15 +12,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata = {
   title: "Inbox · PartCycle",
 };
 
-function InboxRow({ entry, now }: { entry: InboxEntry; now: Date }) {
+function InboxRow({ entry, now, index }: { entry: InboxEntry; now: Date; index: number }) {
   const unread = entry.unread > 0;
   return (
-    <li>
+    <li className="animate-fade-up" style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}>
       <Link
         href={`/inbox/${entry.id}`}
         className={cn(
@@ -128,8 +129,8 @@ async function InboxContent() {
   return (
     <Card className="overflow-hidden py-0">
       <ul className="divide-y">
-        {entries.map((entry) => (
-          <InboxRow key={entry.id} entry={entry} now={now} />
+        {entries.map((entry, index) => (
+          <InboxRow key={entry.id} entry={entry} now={now} index={index} />
         ))}
       </ul>
     </Card>
@@ -149,10 +150,7 @@ function InboxSkeleton() {
 export default function InboxPage() {
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:py-14">
-      <div className="mb-8 space-y-2">
-        <h1 className="font-heading text-2xl font-bold sm:text-3xl">Inbox</h1>
-        <p className="text-muted-foreground">Your conversations with buyers and sellers.</p>
-      </div>
+      <PageHeader eyebrow="Messages" title="Inbox" description="Your conversations with buyers and sellers." />
       <RealtimeMessages />
       <Suspense fallback={<InboxSkeleton />}>
         <InboxContent />

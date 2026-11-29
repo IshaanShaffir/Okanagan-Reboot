@@ -38,7 +38,7 @@ export function SearchForm({
 }: SearchFormProps) {
     const showCity = cities !== undefined && cities.length > 0;
     const hero = variant === "hero" && !showFilters;
-    const control = hero ? "h-11 bg-background/40" : undefined;
+    const control = hero ? "h-11 dark:bg-background/50" : undefined;
     const heroSpan = (span: string) => (hero ? span : undefined);
 
     return (
@@ -47,7 +47,7 @@ export function SearchForm({
             method="get"
             role="search"
             className={cn(
-                "grid gap-3 rounded-xl border bg-card p-4 shadow-xs lg:items-end",
+                "grid gap-3 rounded-2xl border border-white/[0.07] bg-card p-4 sm:p-5 lg:items-end",
                 hero
                     ? "sm:grid-cols-12 sm:items-end"
                     : showFilters
@@ -60,7 +60,7 @@ export function SearchForm({
                 className,
             )}
         >
-            <Field label="Year" htmlFor="search-year" className={heroSpan("sm:col-span-3")}>
+            <Field label="Year" optional htmlFor="search-year" className={heroSpan("sm:col-span-3")}>
                 <Input
                     className={control}
                     id="search-year"
@@ -69,9 +69,8 @@ export function SearchForm({
                     inputMode="numeric"
                     min={MIN_YEAR}
                     max={MAX_YEAR}
-                    placeholder="2015"
+                    placeholder="Any"
                     defaultValue={values.year}
-                    required
                 />
             </Field>
 
@@ -101,6 +100,7 @@ export function SearchForm({
 
             <Field
                 label="Part"
+                optional
                 htmlFor="search-part"
                 className={
                     hero
@@ -117,10 +117,9 @@ export function SearchForm({
                     className={control}
                     id="search-part"
                     name="part"
-                    placeholder="Headlight, alternator, side mirror…"
+                    placeholder="Blank = browse all parts"
                     defaultValue={values.part}
                     autoComplete="off"
-                    required
                 />
             </Field>
 
@@ -131,8 +130,8 @@ export function SearchForm({
                         name="city"
                         defaultValue={selectedCity}
                         className={cn(
-                            "w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30",
-                            hero ? "h-11 dark:bg-background/40" : "h-8",
+                            "w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-base outline-none transition-[color,border-color,box-shadow] duration-200 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30",
+                            hero ? "h-11 dark:bg-background/50" : "h-9",
                         )}
                     >
                         <option value="">Anywhere</option>
@@ -152,7 +151,7 @@ export function SearchForm({
                             id="search-radius"
                             name="radius"
                             defaultValue={values.radius}
-                            className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                            className={cn("w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-base outline-none transition-[color,border-color,box-shadow] duration-200 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30", "h-9")}
                         >
                             <option value="">Any distance</option>
                             <option value="25">25 km</option>
@@ -166,7 +165,7 @@ export function SearchForm({
                             id="search-condition"
                             name="condition"
                             defaultValue={values.condition}
-                            className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                            className={cn("w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-base outline-none transition-[color,border-color,box-shadow] duration-200 hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30", "h-9")}
                         >
                             <option value="">Any condition</option>
                             <option value="new">New</option>
@@ -209,7 +208,7 @@ export function SearchForm({
                 size={hero ? "lg" : "default"}
                 className={
                     hero
-                        ? "h-11 px-5 font-semibold sm:col-span-3"
+                        ? "h-11 px-5 sm:col-span-3"
                         : showFilters
                         ? "sm:col-span-2 lg:col-span-5"
                         : "sm:col-span-3 lg:col-span-1"
@@ -224,11 +223,13 @@ export function SearchForm({
 
 function Field({
     label,
+    optional = false,
     htmlFor,
     className,
     children,
 }: {
     label: string;
+    optional?: boolean;
     htmlFor: string;
     className?: string;
     children: React.ReactNode;
@@ -240,6 +241,7 @@ function Field({
                 className="mb-1.5 block text-xs font-medium text-muted-foreground"
             >
                 {label}
+                {optional && <span className="ml-1 text-muted-foreground/60">(optional)</span>}
             </label>
             {children}
         </div>

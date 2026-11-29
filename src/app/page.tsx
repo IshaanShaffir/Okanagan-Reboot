@@ -2,26 +2,15 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  CarFront,
-  CircleCheckBig,
-  Leaf,
-  MapPin,
-  Puzzle,
-  Recycle,
-  ScanLine,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, CarFront, CircleCheckBig, Leaf, MapPin, Puzzle, Recycle, ScanLine } from "lucide-react";
 import { SearchForm } from "@/components/search-form";
 import { HeroTabs } from "@/components/landing/hero-tabs";
 import { LocalSearch } from "@/components/landing/local-search";
-import { PartIcon } from "@/components/landing/part-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatKg, hasImpact, toWeightKg } from "@/lib/impact/impact";
-import { formatDollars } from "@/lib/landing/landing";
 import { PHOTOS } from "@/lib/landing/photos";
-import { loadCategoryListings, loadRecentListings } from "@/lib/landing/queries";
+import { loadCategoryListings } from "@/lib/landing/queries";
 import { loadSearchCities } from "@/lib/search/cities";
 import { resolveOriginCity } from "@/lib/search/search";
 import { createClient } from "@/lib/supabase/server";
@@ -29,176 +18,248 @@ import { createClient } from "@/lib/supabase/server";
 // The "search locally" demo: one common part, plotted across the valley.
 const LOCAL_PART = "Headlight";
 
+const CITIES = ["Kelowna", "West Kelowna", "Lake Country", "Vernon", "Penticton", "Peachland"];
+
 const STEPS = [
-  { title: "Decode the VIN", body: "Enter a VIN and we identify the year, make, model and trim.", Icon: ScanLine },
-  { title: "Review the AI draft", body: "Confirm or remove suggested parts and set your prices.", Icon: CircleCheckBig },
-  { title: "Get found locally", body: "Your listings go live for buyers nearby, closest first.", Icon: MapPin },
+  { title: "Decode the VIN", body: "Year, make, model and trim, filled in for you.", Icon: ScanLine },
+  { title: "Review the AI draft", body: "Keep the parts you have. Set your prices.", Icon: CircleCheckBig },
+  { title: "Get found locally", body: "Every part is listed for buyers nearby.", Icon: MapPin },
 ];
 
 const OPTIONS = [
-  { label: "Sell whole", body: "One sale, as is. Quickest to be done with it.", Icon: CarFront, accent: false },
-  { label: "Part it out", body: "List every reusable part. Usually worth the most.", Icon: Puzzle, accent: true },
-  { label: "Scrap", body: "Paid by weight. The floor, not the ceiling.", Icon: Recycle, accent: false },
+  { label: "Sell whole", body: "Quickest. One sale, as is.", Icon: CarFront, accent: false },
+  { label: "Part it out", body: "Usually worth the most.", Icon: Puzzle, accent: true },
+  { label: "Scrap", body: "Paid by weight. The floor.", Icon: Recycle, accent: false },
 ];
+
+const HEADLINE = [["Used", "parts."], ["Found", "nearby."]];
 
 export default function Home() {
   return (
     <div className="overflow-x-clip">
       <Hero />
+      <Ticker />
 
-      <section aria-labelledby="recent-heading" className="border-y border-foreground/10 bg-card/30">
-        <div className="mx-auto max-w-6xl px-4 py-8">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 id="recent-heading" className="eyebrow text-foreground/80">
-              Recently listed parts
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
+        <SectionLabel index="01" label="Sell" />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
+          <div>
+            <h2 className="reveal font-display text-4xl sm:text-6xl">
+              One VIN.
+              <br />
+              <span className="text-muted-foreground">Every part listed.</span>
             </h2>
-            <Link href="/search" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-              Browse all <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
+            <ol className="mt-10 border-t border-white/10">
+              {STEPS.map(({ title, body, Icon }, i) => (
+                <li key={title} className="reveal">
+                  <div className="sweep group grid grid-cols-[2.5rem_1fr_auto] items-center gap-4 border-b border-white/10 px-2 py-5">
+                    <span className="font-mono text-xs text-muted-foreground group-hover:text-current">0{i + 1}</span>
+                    <div>
+                      <p className="font-medium">{title}</p>
+                      <p className="text-sm text-muted-foreground group-hover:text-current/70">{body}</p>
+                    </div>
+                    <Icon className="size-5 text-primary group-hover:text-current" strokeWidth={1.75} aria-hidden="true" />
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Button asChild size="lg" className="group mt-8">
+              <Link href="/sell">
+                Start with a VIN
+                <ArrowRight className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
-          <Suspense fallback={<RecentSkeleton />}>
-            <RecentParts />
-          </Suspense>
+
+          <Figure photo={PHOTOS.junkyard} label="Fig. 02 — Salvage yard" className="aspect-[4/5] lg:aspect-auto" />
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center">
-        <div className="space-y-3">
-          <h2 className="font-display text-4xl sm:text-5xl">How it works</h2>
-          <p className="text-lg text-muted-foreground">
-            Get the parts you need, or give your old vehicle a second life.
-          </p>
+      <section className="border-y border-white/10">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
+          <SectionLabel index="02" label="Find" />
+          <div className="mt-8">
+            <Suspense fallback={<div className="h-80 animate-pulse bg-card" />}>
+              <LocalSearchSection />
+            </Suspense>
+          </div>
         </div>
-        <ol className="grid gap-8 sm:grid-cols-3 sm:gap-0">
-          {STEPS.map(({ title, body, Icon }, i) => (
-            <li key={title} className="flex flex-col items-center px-5 text-center sm:border-l sm:border-foreground/15">
-              <span className="flex size-8 items-center justify-center rounded-full border-2 border-primary/70 text-sm font-bold text-primary">
-                {i + 1}
-              </span>
-              <Icon className="mt-4 size-11 text-primary" strokeWidth={1.5} aria-hidden="true" />
-              <p className="mt-4 font-heading text-lg font-bold">{title}</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
+        <SectionLabel index="03" label="Value" />
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
+          <h2 className="reveal font-display text-4xl sm:text-6xl">
+            Whole, parts,
+            <br />
+            <span className="text-muted-foreground">or scrap?</span>
+          </h2>
+          <Button asChild variant="outline" size="lg" className="group">
+            <Link href="/valuation">
+              Get my estimate
+              <ArrowUpRight className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+        <ul className="mt-12 grid border-y border-white/10 sm:grid-cols-3">
+          {OPTIONS.map(({ label, body, Icon, accent }, i) => (
+            <li
+              key={label}
+              className={`reveal relative p-6 sm:p-8 ${i > 0 ? "border-t border-white/10 sm:border-t-0 sm:border-l" : ""}`}
+            >
+              {accent && <span className="animate-draw absolute inset-x-0 top-0 h-0.5 bg-primary" aria-hidden="true" />}
+              <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
+                <span>{String.fromCharCode(65 + i)}</span>
+                <Icon className={`size-5 ${accent ? "text-primary" : ""}`} strokeWidth={1.5} aria-hidden="true" />
+              </div>
+              <p className={`mt-12 font-display text-3xl ${accent ? "text-primary" : ""}`}>{label}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{body}</p>
             </li>
           ))}
-        </ol>
+        </ul>
       </section>
 
-      <section className="border-t border-foreground/10">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-          <Suspense fallback={<div className="h-80 animate-pulse rounded-2xl bg-card" />}>
-            <LocalSearchSection />
-          </Suspense>
+      <section className="border-t border-white/10">
+        <div className="mx-auto max-w-6xl px-4 pt-20 sm:pt-28">
+          <Figure photo={PHOTOS.kelowna} label="Fig. 03 — Kelowna from Knox Mountain" className="aspect-[16/9] sm:aspect-[21/8]" />
         </div>
-      </section>
-
-      <section className="relative isolate overflow-hidden border-y border-foreground/10 bg-card/40">
-        <div className="absolute inset-y-0 right-0 -z-10 hidden w-1/2 md:block">
-          <Image
-            src={PHOTOS.junkyard.src}
-            alt=""
-            fill
-            sizes="50vw"
-            className="object-cover object-center opacity-45 [mask-image:linear-gradient(to_right,transparent,black_60%)]"
-          />
-        </div>
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-center">
-          <div className="space-y-2">
-            <h2 className="font-display text-3xl">Know your options</h2>
-            <p className="text-muted-foreground">Damaged car? Get an instant estimate for it, three ways.</p>
-            <Button asChild className="mt-3 h-10 rounded-full px-5 font-semibold">
-              <Link href="/valuation">
-                Get my estimate <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-          <ul className="grid gap-6 sm:grid-cols-3 sm:gap-0">
-            {OPTIONS.map(({ label, body, Icon, accent }) => (
-              <li key={label} className="space-y-2 sm:border-l sm:border-foreground/15 sm:px-6">
-                <Icon className={`size-6 ${accent ? "text-primary" : "text-foreground/70"}`} strokeWidth={1.5} aria-hidden="true" />
-                <p className={`font-heading text-2xl font-bold ${accent ? "text-primary" : ""}`}>{label}</p>
-                <p className="text-sm leading-relaxed text-muted-foreground">{body}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="relative isolate overflow-hidden">
-        <Image
-          src={PHOTOS.kelowna.src}
-          alt=""
-          fill
-          sizes="100vw"
-          className="-z-20 object-cover object-[center_70%]"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background via-background/80 to-background" />
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-20 sm:py-24 md:flex-row md:items-center md:justify-between">
-          <h2 className="font-display text-4xl sm:text-5xl">Ready to get started?</h2>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild size="lg" className="h-12 rounded-full px-7 text-base font-semibold">
-              <Link href="/sell">
-                List a vehicle <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="h-12 rounded-full border-foreground/40 bg-transparent px-7 text-base font-semibold dark:bg-transparent"
+        <div className="mx-auto grid max-w-6xl sm:grid-cols-2">
+          {[
+            { href: "/sell", label: "List a vehicle", index: "→ Sell" },
+            { href: "/search", label: "Find a part", index: "→ Buy" },
+          ].map((link, i) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`sweep group flex items-end justify-between gap-4 border-white/10 px-4 py-12 sm:px-6 sm:py-16 ${
+                i > 0 ? "border-t sm:border-t-0 sm:border-l" : ""
+              }`}
             >
-              <Link href="/search">
-                Find a part <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
+              <span>
+                <span className="block font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase group-hover:text-current">
+                  {link.index}
+                </span>
+                <span className="mt-3 block font-display text-4xl sm:text-5xl">{link.label}</span>
+              </span>
+              <ArrowUpRight
+                className="size-10 shrink-0 transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1 sm:size-14"
+                strokeWidth={1.25}
+                aria-hidden="true"
+              />
+            </Link>
+          ))}
         </div>
       </section>
     </div>
   );
 }
 
-function Hero() {
+function SectionLabel({ index, label }: { index: string; label: string }) {
   return (
-    // Pulled up under the translucent sticky header so the photo runs behind it.
-    <section className="relative isolate -mt-16 overflow-hidden pt-16">
+    <div className="flex items-center gap-4 font-mono text-xs tracking-[0.14em] uppercase">
+      <span className="text-primary">{index}</span>
+      <span className="text-foreground">{label}</span>
+      <span className="animate-draw h-px flex-1 bg-white/15" aria-hidden="true" />
+    </div>
+  );
+}
+
+function Figure({
+  photo,
+  label,
+  className,
+}: {
+  photo: { src: string; alt: string };
+  label: string;
+  className?: string;
+}) {
+  return (
+    <figure className={`reveal relative min-h-72 overflow-hidden border border-white/10 ${className ?? ""}`}>
+      <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1152px) 1152px, 100vw" className="scroll-zoom object-cover" />
+      <div className="bg-noise pointer-events-none absolute inset-0" aria-hidden="true" />
+      <figcaption className="absolute bottom-0 left-0 bg-background px-3 py-2 font-mono text-[11px] tracking-[0.1em] text-muted-foreground uppercase">
+        {label}
+      </figcaption>
+    </figure>
+  );
+}
+
+function Hero() {
+  let word = 0;
+  return (
+    // Fixed height (not content height), so switching Find / Sell can never resize the photo.
+    <section className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden border-b border-white/10 lg:h-[calc(100svh-4rem)] lg:max-h-[56rem] lg:min-h-[42rem]">
       <Image
         src={PHOTOS.hero.src}
         alt=""
         fill
         priority
         sizes="100vw"
-        className="-z-30 object-cover object-[center_75%]"
+        className="animate-ken-burns -z-30 object-cover object-[center_65%]"
       />
-      <div className="absolute inset-0 -z-20 bg-gradient-to-r from-background via-background/75 to-background/20" />
-      <div className="absolute inset-x-0 bottom-0 -z-20 h-40 bg-gradient-to-t from-background to-transparent" />
+      <div className="absolute inset-0 -z-20 bg-gradient-to-r from-background via-background/70 to-background/10" aria-hidden="true" />
+      <div className="absolute inset-x-0 bottom-0 -z-20 h-1/2 bg-gradient-to-t from-background to-transparent" aria-hidden="true" />
+      <div className="bg-noise pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
 
-      <div className="mx-auto max-w-6xl px-4 pt-16 pb-20 sm:pt-24 lg:pb-28">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-6 font-mono text-[11px] tracking-[0.12em] text-foreground/60 uppercase">
+        <span className="animate-fade-up">49.888° N / 119.496° W</span>
+        <span className="animate-fade-up hidden [animation-delay:80ms] sm:inline">Okanagan Valley, BC</span>
+      </div>
+
+      <div className="mx-auto grid w-full max-w-6xl flex-1 content-end gap-10 px-4 pt-16 pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] lg:items-end lg:pb-16">
         <div>
-          <h1 className="font-display text-[3.25rem] leading-[0.92] sm:text-7xl lg:text-[5.5rem]">
-            Used parts.
-            <br />
-            Found nearby.
+          <h1 className="font-display text-[3.6rem] leading-[0.9] sm:text-8xl lg:text-[7.25rem]" aria-label="Used parts. Found nearby.">
+            {HEADLINE.map((line, l) => (
+              <span key={l} className="block" aria-hidden="true">
+                {line.map((text) => (
+                  <span
+                    key={text}
+                    className={`animate-blur-in inline-block pr-[0.2em] last:pr-0 ${l === 1 ? "text-primary" : ""}`}
+                    style={{ animationDelay: `${150 + word++ * 90}ms` }}
+                  >
+                    {text}
+                  </span>
+                ))}
+              </span>
+            ))}
           </h1>
-          <p className="mt-5 max-w-md text-lg leading-snug text-foreground/85 sm:text-xl">
-            The AI-powered marketplace for used auto parts in the Okanagan.
+          <p className="animate-fade-up mt-6 max-w-sm text-lg text-foreground/80 [animation-delay:600ms]">
+            The used auto parts marketplace for the Okanagan.
           </p>
+        </div>
 
-          <div className="mt-9">
-            <HeroTabs
-              find={
-                <Suspense fallback={<SearchForm variant="hero" className="border-0 bg-transparent p-0 shadow-none" />}>
-                  <HeroSearchForm />
-                </Suspense>
-              }
-              sell={<SellVinPanel />}
-            />
-            <Suspense fallback={null}>
-              <ImpactLine />
-            </Suspense>
-          </div>
+        <div className="animate-fade-up [animation-delay:700ms]">
+          <HeroTabs
+            find={
+              <Suspense fallback={<SearchForm variant="hero" className="border-0 bg-transparent p-0 shadow-none" />}>
+                <HeroSearchForm />
+              </Suspense>
+            }
+            sell={<SellVinPanel />}
+          />
+          <Suspense fallback={null}>
+            <ImpactLine />
+          </Suspense>
         </div>
       </div>
     </section>
+  );
+}
+
+function Ticker() {
+  // Rendered four times so the -50% loop is seamless.
+  const row = [...CITIES, ...CITIES, ...CITIES, ...CITIES];
+  return (
+    <div className="overflow-hidden border-b border-white/10 bg-primary py-3 text-primary-foreground" aria-label={`Serving ${CITIES.join(", ")}`}>
+      <ul className="animate-marquee flex w-max" aria-hidden="true">
+        {row.map((city, i) => (
+          <li key={i} className="flex items-center gap-6 pr-6 font-mono text-xs font-medium tracking-[0.16em] uppercase">
+            {city}
+            <span className="size-1.5 bg-primary-foreground" />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -220,68 +281,26 @@ async function HeroSearchForm() {
 
 function SellVinPanel() {
   return (
-    <form action="/sell" method="get" className="space-y-3">
-      <label htmlFor="hero-vin" className="text-sm font-medium">
-        Vehicle VIN
+    <form action="/sell" method="get" className="flex h-full flex-col gap-3">
+      <label htmlFor="hero-vin" className="font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
+        Vehicle VIN · 17 characters
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Input
           id="hero-vin"
           name="vin"
-          placeholder="17 characters, e.g. 2HGFB2F5XFH000000"
+          placeholder="2HGFB2F5XFH000000"
           maxLength={17}
           autoComplete="off"
-          className="h-11 font-mono uppercase placeholder:normal-case dark:bg-background/40"
+          className="h-11 font-mono tracking-wider uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case dark:bg-background/50"
         />
-        <Button type="submit" size="lg" className="h-11 px-5 font-semibold">
-          Decode VIN <ArrowRight aria-hidden="true" />
+        <Button type="submit" size="lg" className="group h-11 px-5">
+          Decode VIN
+          <ArrowRight className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        We decode the year, make, model and trim, then AI drafts every reusable part with a price.
-      </p>
+      <p className="text-sm text-muted-foreground">We decode it, AI drafts the parts list, you review it.</p>
     </form>
-  );
-}
-
-
-async function RecentParts() {
-  await connection();
-  const listings = await loadRecentListings(await createClient(), 5);
-  if (listings.length === 0) {
-    return <p className="text-sm text-muted-foreground">No parts listed yet. Be the first.</p>;
-  }
-
-  return (
-    <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0 lg:pb-0">
-      {listings.map((listing) => (
-        <li key={listing.id} className="w-64 shrink-0 snap-start lg:w-auto">
-          <Link
-            href={`/listings/${listing.id}`}
-            className="flex h-full items-center gap-3 rounded-xl border border-foreground/10 bg-card/70 p-2.5 transition-colors hover:border-primary/50 hover:bg-card"
-          >
-            <PartIcon category={listing.categoryName} className="size-14" />
-            <div className="min-w-0 text-xs leading-snug">
-              <p className="truncate text-sm font-semibold">{listing.categoryName ?? listing.title}</p>
-              {listing.vehicle && <p className="truncate text-muted-foreground">{listing.vehicle}</p>}
-              <p className="truncate text-muted-foreground">
-                {listing.cityName ?? "Okanagan"} · <span className="font-semibold text-foreground">{formatDollars(listing.priceCents)}</span>
-              </p>
-            </div>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function RecentSkeleton() {
-  return (
-    <div className="grid gap-3 lg:grid-cols-5">
-      {Array.from({ length: 5 }, (_, i) => (
-        <div key={i} className="h-20 animate-pulse rounded-xl bg-card/70" />
-      ))}
-    </div>
   );
 }
 
@@ -322,12 +341,12 @@ async function ImpactLine() {
   if (!hasImpact(savedKg)) return null;
 
   return (
-    <p className="mt-5 flex items-center gap-2 text-sm text-foreground/75">
-      <Leaf className="size-4 shrink-0 text-primary" aria-hidden="true" />
+    <p className="mt-4 flex items-center gap-2 font-mono text-[11px] tracking-[0.08em] text-foreground/70 uppercase">
+      <Leaf className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
       <span>
-        <span className="font-semibold text-primary">{formatKg(savedKg)}</span> of parts kept out of the scrapyard
+        <span className="font-semibold text-foreground">{formatKg(savedKg)}</span> of parts kept out of the scrapyard
         so far
-        <span className="text-muted-foreground"> (estimated)</span>
+        <span className="text-muted-foreground/70"> (estimated)</span>
       </span>
     </p>
   );

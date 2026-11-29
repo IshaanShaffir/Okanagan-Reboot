@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-archivo);
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-geist);
   --color-ai: var(--ai);
   --color-ai-foreground: var(--ai-foreground);
   --color-ai-muted: var(--ai-muted);
@@ -52,82 +52,273 @@
 }
 
 :root {
-  /* PartCycle is dark-first: olive charcoal, warm off-white type, sage green accents. */
+  /* PartCycle is dark-first: warm graphite, off-white type, one hi-vis lime accent. */
   color-scheme: dark;
-  --background: #171914;
-  --foreground: #ecebe3;
-  --card: #1f221c;
-  --card-foreground: #ecebe3;
-  --popover: #23261f;
-  --popover-foreground: #ecebe3;
-  --primary: #93b580;
-  --primary-foreground: #12160f;
+  --background: #0b0b0a;
+  --foreground: #f1f3f0;
+  --card: #121211;
+  --card-foreground: #f1f3f0;
+  --popover: #161614;
+  --popover-foreground: #f1f3f0;
+  --primary: #c6f135;
+  --primary-foreground: #0b0b0a;
   /* Amber for "AI-suggested, not verified" notices */
-  --ai: #e3a84a;
-  --ai-foreground: #1a140a;
-  --ai-muted: #3a2a10;
-  --secondary: #2a2e26;
-  --secondary-foreground: #ecebe3;
-  --muted: #262922;
-  --muted-foreground: #a4a79a;
-  --accent: #2a2e26;
-  --accent-foreground: #ecebe3;
-  --destructive: #e2735f;
-  --border: rgb(236 235 227 / 10%);
-  --input: rgb(236 235 227 / 14%);
-  --ring: #93b580;
-  --chart-1: #93b580;
-  --chart-2: #6f8f60;
-  --chart-3: #e3a84a;
-  --chart-4: #a4a79a;
-  --chart-5: #4d5a45;
-  --radius: 0.625rem;
-  --sidebar: #1f221c;
-  --sidebar-foreground: #ecebe3;
-  --sidebar-primary: #93b580;
-  --sidebar-primary-foreground: #12160f;
-  --sidebar-accent: #2a2e26;
-  --sidebar-accent-foreground: #ecebe3;
-  --sidebar-border: rgb(236 235 227 / 10%);
-  --sidebar-ring: #93b580;
+  --ai: #f0b14a;
+  --ai-foreground: #1a1206;
+  --ai-muted: rgb(240 177 74 / 9%);
+  --secondary: #1b1b19;
+  --secondary-foreground: #f1f3f0;
+  --muted: #181816;
+  --muted-foreground: #97978f;
+  --accent: #1e1e1b;
+  --accent-foreground: #f1f3f0;
+  --destructive: #f0715c;
+  --border: rgb(255 255 255 / 8%);
+  --input: rgb(255 255 255 / 11%);
+  --ring: #c6f135;
+  --chart-1: #c6f135;
+  --chart-2: #7f9a22;
+  --chart-3: #f0b14a;
+  --chart-4: #959b94;
+  --chart-5: #2a3a30;
+  --radius: 0.3rem;
+  --sidebar: #121211;
+  --sidebar-foreground: #f1f3f0;
+  --sidebar-primary: #c6f135;
+  --sidebar-primary-foreground: #0b0b0a;
+  --sidebar-accent: #1e1e1b;
+  --sidebar-accent-foreground: #f1f3f0;
+  --sidebar-border: rgb(255 255 255 / 8%);
+  --sidebar-ring: #c6f135;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
   }
   h1,
   h2,
   h3,
   h4 {
     @apply font-heading;
+    letter-spacing: -0.025em;
+  }
+  ::selection {
+    background: rgb(198 241 53 / 35%);
+    color: #fff;
   }
 }
 
-/* The big, heavy, slightly wide headline face from the brand mockup. */
+/* Large page and section headlines: heavy, very tight, a little condensed-looking. */
 @utility font-display {
-  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  font-stretch: 112%;
-  letter-spacing: -0.02em;
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
 }
 
 @utility eyebrow {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* Film grain over photos, so they read as print rather than stock. */
+@utility bg-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.35;
+}
+
+/* Hover fill that sweeps in from the left (rows and big links). */
+@utility sweep {
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  transition:
+    background-size 0.5s var(--ease-out-soft),
+    color 0.3s ease;
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 100%;
+    color: var(--primary-foreground);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion. Everything here is switched off for prefers-reduced-motion below.
+   --------------------------------------------------------------------------- */
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes scroll-zoom {
+  from {
+    transform: scale(1.18);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.98);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+/* Hero headline words: each one sharpens into place. */
+@utility animate-blur-in {
+  animation: blur-in 0.9s var(--ease-out-soft) both;
+}
+
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* A rule that draws itself left to right. */
+@utility animate-draw {
+  transform-origin: left;
+  animation: draw-x 1s var(--ease-out-soft) both;
+}
+
+@utility animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+@utility animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+
+/* Images inside a rounded frame ease from zoomed-in to normal as they scroll in. */
+@utility scroll-zoom {
+  @supports (animation-timeline: view()) {
+    animation: scroll-zoom linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 55%;
+  }
+}
+
+/* Staggered entrance: add `animate-fade-up` and an optional [animation-delay:…]. */
+@utility animate-fade-up {
+  animation: fade-up 0.7s var(--ease-out-soft) both;
+}
+
+/* Every route fades in on navigation (app/template.tsx). Opacity only, so it never
+   creates a containing block for sticky or fixed children. */
+@utility animate-page-in {
+  animation: fade-in 0.35s ease-out both;
+}
+
+@keyframes ken-burns {
+  from {
+    transform: scale(1.12) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@utility animate-ken-burns {
+  animation: ken-burns 2.4s var(--ease-out-soft) both;
+}
+
+/* Sections that rise in as they scroll into view. Browsers without scroll-driven
+   animations just show them. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 5% entry 80%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-timeline: auto !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Leaflet ships light popups and controls; match them to the dark theme. */
 .leaflet-container {
-  background: #10120e;
+  background: #0d0f0d;
   font-family: inherit;
 }
 .leaflet-popup-content-wrapper,
@@ -150,7 +341,7 @@
   border-color: var(--border);
 }
 .leaflet-container .leaflet-control-attribution {
-  background: rgb(16 18 14 / 70%);
+  background: rgb(10 11 10 / 75%);
   color: var(--muted-foreground);
 }
 .leaflet-container .leaflet-control-attribution a {
@@ -167,7 +358,7 @@
 /* Satellite tiles, pulled down and desaturated so pins and labels read on top. */
 /* Per tile, not on the pane: a filtered pane composites with hairline seams. */
 .map-satellite .leaflet-layer:first-child .leaflet-tile {
-  filter: brightness(0.62) saturate(0.55) contrast(1.08) sepia(0.12);
+  filter: brightness(0.58) saturate(0.6) contrast(1.1);
 }
 /* leaflet.css loads with the map chunk, after this file, so these need the extra class. */
 .map-satellite.leaflet-container .leaflet-bar a,
@@ -177,7 +368,7 @@
   border-color: var(--border);
 }
 .map-satellite.leaflet-container .leaflet-control-attribution {
-  background: rgb(16 18 14 / 70%);
+  background: rgb(10 11 10 / 75%);
   color: var(--muted-foreground);
 }
 .map-satellite.leaflet-container .leaflet-control-attribution a {
@@ -195,4 +386,26 @@
 }
 .map-lake-label::before {
   display: none;
+}
+
+/* Zoom buttons: a compact dark pill in the corner. */
+.leaflet-container .leaflet-bar {
+  overflow: hidden;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.6rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%) !important;
+}
+.leaflet-container .leaflet-bar a {
+  width: 32px;
+  height: 32px;
+  line-height: 30px;
+  background: var(--popover) !important;
+  color: var(--foreground) !important;
+  border-bottom-color: var(--border) !important;
+  font-weight: 400;
+  transition: background-color 150ms;
+}
+.leaflet-container .leaflet-bar a:hover {
+  background: var(--accent) !important;
+  color: var(--primary) !important;
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  countCategories,
+  vehicleLabel,
   MAX_YEAR,
   buildResults,
   parseSearchParams,
@@ -71,8 +73,21 @@ describe("parseSearchParams", () => {
     const parsed = parseSearchParams({ year: "15", make: "Honda", model: "", part: "" });
     expect(parsed.criteria).toBeNull();
     expect(parsed.values.make).toBe("Honda");
-    expect(parsed.errors).toHaveLength(3);
+    expect(parsed.errors).toHaveLength(2);
     expect(parsed.errors[0]).toMatch(/year/);
+    expect(parsed.errors[1]).toMatch(/model/);
+  });
+
+  it("browses every part for a make and model when year and part are left out", () => {
+    const parsed = parseSearchParams({ make: "Honda", model: "Civic" });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.criteria).toMatchObject({ year: null, make: "Honda", model: "Civic", part: "" });
+  });
+
+  it("still needs a make and model to browse", () => {
+    const parsed = parseSearchParams({ year: "2015", part: "hood" });
+    expect(parsed.criteria).toBeNull();
+    expect(parsed.errors).toHaveLength(2);
   });
 
   it("rejects years outside the supported range", () => {
@@ -219,6 +234,7 @@ function row(overrides: Partial<ListingRow>): ListingRow {
     ai_suggested: true,
     created_at: "2026-11-28T12:00:00Z",
     cities: { name: "Kelowna" },
+    part_categories: { name: "Headlight" },
     profiles: { display_name: "Mike R.", is_business: false, business_name: null },
     ...overrides,
   };
@@ -347,6 +363,46 @@ describe("buildResults", () => {
     expect(results.map((r) => r.listing.id)).toEqual([
       "known",
       "unknown",
+    ]);
+  });
+});
+
+describe("countCategories", () => {
+  it("counts results per category, most first, skipping uncategorised ones", () => {
+    const results = buildResults(
+      [
+        row({ id: "a", part_categories: { name: "Hood" } }),
+        row({ id: "b", part_categories: { name: "Headlight" } }),
+        row({ id: "c", part_categories: { name: "Headlight" } }),
+        row({ id: "d", part_categories: null }),
+      ],
+      vehicle,
+      kelowna,
+    );
+    expect(countCategories(results)).toEqual([
+      { name: "Headlight", count: 2 },
+      { name: "Hood", count: 1 },
+    ]);
+  });
+});
+
+describe("vehicleLabel", () => {
+  it("leaves out a missing year", () => {
+    expect(vehicleLabel({ year: 2015, make: "Honda", model: "Civic" })).toBe("2015 Honda Civic");
+    expect(vehicleLabel({ year: null, make: "Honda", model: "Civic" })).toBe("Honda Civic");
+  });
+});
+
+describe("buildResults without a year", () => {
+  it("shows every make/model match as 'check fitment'", () => {
+    const results = buildResults(
+      [row({ id: "a" }), row({ id: "b", fit_year_min: 1990, fit_year_max: 1995 }), row({ id: "c", fit_model: "Accord" })],
+      { year: null, make: "honda", model: "civic" },
+      null,
+    );
+    expect(results.map((r) => [r.listing.id, r.fitment])).toEqual([
+      ["a", "check_fitment"],
+      ["b", "check_fitment"],
     ]);
   });
 });

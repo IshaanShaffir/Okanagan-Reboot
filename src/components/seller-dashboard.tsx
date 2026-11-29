@@ -152,19 +152,19 @@ export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps)
         <CardContent className="flex flex-wrap items-center gap-x-10 gap-y-4">
           <div>
             <p className="text-sm text-muted-foreground">Vehicles</p>
-            <p className="font-heading text-2xl font-bold">{groups.length}</p>
+            <p className="font-heading tracking-tight text-2xl font-semibold">{groups.length}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Live listings</p>
-            <p className="font-heading text-2xl font-bold">{overall.published}</p>
+            <p className="font-heading tracking-tight text-2xl font-semibold">{overall.published}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Sold</p>
-            <p className="font-heading text-2xl font-bold">{overall.sold}</p>
+            <p className="font-heading tracking-tight text-2xl font-semibold">{overall.sold}</p>
           </div>
           <div className="ms-auto text-right">
             <p className="text-sm text-muted-foreground">Value listed</p>
-            <p className="font-heading text-2xl font-bold text-primary">
+            <p className="font-heading tracking-tight text-2xl font-semibold text-primary">
               {formatCents(overall.publishedValueCents)}
             </p>
           </div>

@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { Circle, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { LatLng } from "@/lib/geo/distance";
+import { MapZoom } from "@/components/map-zoom";
 import { MAP_ACCENT, SATELLITE_LAYERS, teardropPinHtml } from "@/lib/search/map-tiles";
 
 export interface LocalMapPin {
@@ -81,6 +82,7 @@ export default function LocalMap({ origin, radiusKm, pins, highlightedId, onPinH
         <TileLayer key={layer.url} url={layer.url} attribution={layer.attribution} opacity={layer.opacity} />
       ))}
       <FlyToRadius origin={origin} radiusKm={radiusKm} />
+      <MapZoom />
 
       <Circle
         center={[origin.lat, origin.lng]}

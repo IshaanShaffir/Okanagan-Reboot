@@ -54,7 +54,7 @@ export function MobileNav({ children, indicator }: MobileNavProps) {
       {open && (
         <div
           id="mobile-menu"
-          className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b bg-background shadow-lg"
+          className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem)] animate-in overflow-y-auto border-b bg-background/95 shadow-2xl shadow-black/50 backdrop-blur-xl duration-200 fade-in slide-in-from-top-2"
           onClick={(event) => {
             // Tapping a link to the page you're already on doesn't change the path.
             if ((event.target as HTMLElement).closest("a")) setOpen(false);

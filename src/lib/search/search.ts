@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FitmentStatus } from "@/components/fitment-badge";
 import type { ListingCardData } from "@/components/listing-card";
 import { distanceKm, type LatLng } from "../geo/distance";
-import { getFitmentStatus, type SearchVehicle } from "./fitment";
+import { getFitmentStatus, makeLikePattern, type SearchVehicle } from "./fitment";
 import { matchCategory, type CategoryMatch, type CategoryOption } from "./match-category";
 
 // ---------------------------------------------------------------------------
@@ -28,6 +28,7 @@ export interface SearchFormValues {
 }
 
 export interface SearchCriteria extends SearchVehicle {
+    /** Empty means every part for the vehicle ("browse all"). */
     part: string;
     city: string | null;
     radius: SearchRadius | null;
@@ -90,15 +91,18 @@ export function parseSearchParams(raw: RawSearchParams): ParsedSearch {
     }
 
     const errors: string[] = [];
-    const year = Number(values.year);
+    // Year and part are optional: leaving the part out browses everything for the vehicle.
+    const year = values.year ? Number(values.year) : null;
 
-    if (!/^\d{4}$/.test(values.year) || year < MIN_YEAR || year > MAX_YEAR) {
+    if (
+        year !== null &&
+        (!/^\d{4}$/.test(values.year) || year < MIN_YEAR || year > MAX_YEAR)
+    ) {
         errors.push(`Enter a year between ${MIN_YEAR} and ${MAX_YEAR}.`);
     }
 
     if (!values.make) errors.push("Enter your vehicle's make.");
     if (!values.model) errors.push("Enter your vehicle's model.");
-    if (!values.part) errors.push("Enter the part you're looking for.");
 
     const radius = values.radius ? Number(values.radius) : null;
 
@@ -208,6 +212,7 @@ export interface ListingRow {
     ai_suggested: boolean;
     created_at: string;
     cities: { name: string } | null;
+    part_categories: { name: string } | null;
     profiles: {
         display_name: string | null;
         is_business: boolean;
@@ -220,6 +225,7 @@ export interface SearchResult {
     fitment: FitmentStatus;
     /** Where to pin it on the map (#29); null when the listing has no location. */
     point: LatLng | null;
+    categoryName: string | null;
 }
 
 const FITMENT_RANK: Record<FitmentStatus, number> = {
@@ -284,6 +290,7 @@ export function buildResults(
                     row.lat !== null && row.lng !== null
                         ? { lat: row.lat, lng: row.lng }
                         : null,
+                categoryName: row.part_categories?.name ?? null,
                 createdAt: row.created_at,
             };
         })
@@ -305,7 +312,12 @@ export function buildResults(
                 FITMENT_RANK[a.fitment] - FITMENT_RANK[b.fitment] ||
                 b.createdAt.localeCompare(a.createdAt),
         )
-        .map(({ listing, fitment, point }) => ({ listing, fitment, point }));
+        .map(({ listing, fitment, point, categoryName }) => ({
+            listing,
+            fitment,
+            point,
+            categoryName,
+        }));
 }
 
 // ---------------------------------------------------------------------------
@@ -317,6 +329,7 @@ const LISTING_COLUMNS = `
     fit_make, fit_model, fit_year_min, fit_year_max,
     lat, lng, ai_suggested, created_at,
     cities ( name ),
+    part_categories ( name ),
     profiles ( display_name, is_business, business_name )
 `;
 
@@ -337,29 +350,38 @@ export async function searchListings(
     criteria: SearchCriteria,
     origin: LatLng | null,
 ): Promise<SearchOutcome> {
-    const { data: categories, error: categoriesError } = await supabase
-        .from("part_categories")
-        .select("id, name, synonyms");
+    let match: CategoryMatch | null = null;
 
-    if (categoriesError) {
-        throw new Error(`Loading part categories: ${categoriesError.message}`);
+    if (criteria.part) {
+        const { data: categories, error: categoriesError } = await supabase
+            .from("part_categories")
+            .select("id, name, synonyms");
+
+        if (categoriesError) {
+            throw new Error(`Loading part categories: ${categoriesError.message}`);
+        }
+
+        match = matchCategory(
+            criteria.part,
+            (categories ?? []) as CategoryOption[],
+        );
     }
 
-    const match = matchCategory(
-        criteria.part,
-        (categories ?? []) as CategoryOption[],
-    );
-
+    // The make prefilter keeps "browse all" under the candidate cap; the exact
+    // make/model/year check happens in buildResults.
     let query = supabase
         .from("listings")
         .select(LISTING_COLUMNS)
         .eq("status", "published")
+        .ilike("fit_make", makeLikePattern(criteria.make))
         .limit(MAX_CANDIDATES);
 
-    // Fall back to a title search when no category matches.
-    query = match
-        ? query.in("category_id", match.categories.map((c) => c.id))
-        : query.ilike("title", `%${escapeLike(criteria.part)}%`);
+    if (criteria.part) {
+        // Fall back to a title search when no category matches.
+        query = match
+            ? query.in("category_id", match.categories.map((c) => c.id))
+            : query.ilike("title", `%${escapeLike(criteria.part)}%`);
+    }
 
     if (criteria.condition !== null) {
         query = query.eq("condition", criteria.condition);
@@ -388,4 +410,24 @@ export async function searchListings(
             criteria.radius,
         ),
     };
+}
+export interface CategoryCount {
+    name: string;
+    count: number;
+}
+
+/** Part categories among the results, most listings first, for the "browse all" chips. */
+export function countCategories(results: SearchResult[]): CategoryCount[] {
+    const counts = new Map<string, number>();
+    for (const { categoryName } of results) {
+        if (categoryName) counts.set(categoryName, (counts.get(categoryName) ?? 0) + 1);
+    }
+    return [...counts]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/** "2015 Honda Civic", or "Honda Civic" when browsing without a year. */
+export function vehicleLabel(vehicle: SearchVehicle): string {
+    return [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ");
 }

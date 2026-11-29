@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { MapPin } from "lucide-react";
 import { Logo } from "@/components/site-header";
 import { PHOTO_CREDITS } from "@/lib/landing/photos";
 
@@ -8,47 +7,61 @@ const FOOTER_LINKS = [
   { href: "/sell", label: "Sell a vehicle" },
   { href: "/valuation", label: "Valuation" },
   { href: "/dashboard", label: "Your garage" },
+  { href: "/inbox", label: "Inbox" },
 ];
 
-const CITIES = ["Kelowna, BC", "West Kelowna", "Lake Country", "Vernon", "Penticton", "Peachland"];
+const CITIES = ["Kelowna", "West Kelowna", "Lake Country", "Vernon", "Penticton", "Peachland"];
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-foreground/10 bg-background">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 md:grid-cols-[auto_1fr_auto] md:items-center md:gap-12">
-        <div className="space-y-1">
+    <footer className="mt-auto border-t border-white/[0.06]">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-[1fr_auto_auto] sm:gap-16">
+        <div className="space-y-3">
           <Logo />
-          <p className="text-sm text-muted-foreground">Giving automotive parts a second life.</p>
+          <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+            The used auto parts marketplace for the Okanagan. Giving automotive parts a second life.
+          </p>
         </div>
 
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm md:justify-center">
-          {FOOTER_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="text-foreground/80 transition-colors hover:text-primary">
-              {link.label}
-            </Link>
-          ))}
+        <nav aria-label="Footer" className="space-y-3">
+          <p className="eyebrow text-muted-foreground">Marketplace</p>
+          <ul className="space-y-2 text-sm">
+            {FOOTER_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="text-foreground/80 transition-colors hover:text-foreground">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </nav>
 
-        <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground md:max-w-72">
-          <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          {CITIES.join(" · ")}
-        </p>
+        <div className="space-y-3">
+          <p className="eyebrow text-muted-foreground">Serving</p>
+          <ul className="space-y-2 text-sm text-foreground/80">
+            {CITIES.map((city) => (
+              <li key={city}>{city}</li>
+            ))}
+          </ul>
+        </div>
       </div>
 
-      <div className="border-t border-foreground/10">
-        <p className="mx-auto max-w-6xl px-4 py-4 text-[11px] leading-relaxed text-muted-foreground/70">
-          Photos via Wikimedia Commons:{" "}
-          {PHOTO_CREDITS.map((photo, i) => (
-            <span key={photo.src}>
-              {i > 0 && " · "}
-              <a href={photo.sourceUrl} className="underline-offset-2 hover:underline" rel="noreferrer" target="_blank">
-                {photo.credit}
-              </a>{" "}
-              ({photo.license})
-            </span>
-          ))}
-          ; others CC0.
-        </p>
+      <div className="border-t border-white/[0.06]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground">
+          <p>
+            PartCycle · Built for BCHacks · Photos via Wikimedia Commons
+            {PHOTO_CREDITS.map((photo) => (
+              <span key={photo.src}>
+                {" · "}
+                <a href={photo.sourceUrl} className="underline-offset-2 hover:underline" rel="noreferrer" target="_blank">
+                  {photo.credit}
+                </a>{" "}
+                ({photo.license})
+              </span>
+            ))}
+          </p>
+          <p>No payments or shipping. Buyers and sellers arrange pickup directly.</p>
+        </div>
       </div>
     </footer>
   );

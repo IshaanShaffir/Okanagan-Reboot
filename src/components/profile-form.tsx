@@ -132,7 +132,7 @@ export function ProfileForm({
     <Card className="mx-auto w-full max-w-xl">
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="font-heading text-2xl font-bold">
+          <CardTitle className="font-heading tracking-tight text-2xl font-semibold">
             {isOnboarding ? "Complete your profile" : "Your profile"}
           </CardTitle>
           {!isOnboarding && (

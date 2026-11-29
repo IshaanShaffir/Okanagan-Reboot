@@ -103,7 +103,7 @@ export function PartsReviewLoader({
                 <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
                     <AlertTriangle className="size-6" aria-hidden="true" />
                 </div>
-                <h1 className="font-heading text-xl font-bold">
+                <h1 className="font-heading tracking-tight text-xl font-semibold">
                     Couldn&apos;t generate parts
                 </h1>
                 <p role="alert" className="text-muted-foreground">

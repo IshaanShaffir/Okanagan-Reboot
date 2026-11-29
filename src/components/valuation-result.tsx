@@ -122,7 +122,7 @@ export function ValuationResult({ valuation }: ValuationResultProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h2 className="font-heading text-xl font-bold">{title}</h2>
+        <h2 className="font-heading tracking-tight text-xl font-semibold">{title}</h2>
         <p className="text-sm text-muted-foreground">
           {valuation.odometer_km.toLocaleString("en-CA")} km ·{" "}
           {valuation.damage.replace("_", " ")} damage · AI confidence:{" "}
@@ -162,7 +162,7 @@ export function ValuationResult({ valuation }: ValuationResultProps) {
                 </div>
                 <p
                   className={cn(
-                    "font-heading text-2xl font-bold",
+                    "font-heading tracking-tight text-2xl font-semibold",
                     isBest ? "text-primary" : "text-foreground",
                     option.net_cents < 0 && "text-destructive"
                   )}

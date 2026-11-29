@@ -53,31 +53,6 @@ async function select(
   return (data ?? []) as Row[];
 }
 
-export async function loadRecentListings(supabase: SupabaseClient, limit = 5): Promise<LandingListing[]> {
-  // Several parts of one car are usually published together; over-fetch, then keep one
-  // per vehicle so the strip shows a spread of cars rather than one car's doors.
-  const rows = await select(
-    supabase
-      .from("listings")
-      .select(LISTING_COLUMNS)
-      .eq("status", "published")
-      .order("created_at", { ascending: false })
-      .order("id")
-      .limit(limit * 12),
-    "recent listings"
-  );
-  const seen = new Set<string>();
-  const picked: Row[] = [];
-  for (const row of rows) {
-    const key = row.vehicle_id ?? row.id;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    picked.push(row);
-    if (picked.length === limit) break;
-  }
-  return picked.map(toLandingListing);
-}
-
 /** Every located, published listing in one category, for the "search locally" map. */
 export async function loadCategoryListings(supabase: SupabaseClient, category: string): Promise<LandingListing[]> {
   const rows = await select(

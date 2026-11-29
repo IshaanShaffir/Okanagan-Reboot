@@ -73,7 +73,7 @@ export function ListingCard({
   return (
     <Card
       className={cn(
-        "group flex flex-col overflow-hidden py-0 transition-shadow hover:shadow-md",
+        "group flex flex-col overflow-hidden py-0 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 hover:ring-white/15",
         className
       )}
     >
@@ -83,11 +83,11 @@ export function ListingCard({
             <img
               src={listing.imageUrl}
               alt={listing.title}
-              className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+              className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
-              <Wrench className="size-7" aria-hidden="true" />
+            <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-white/[0.04] to-transparent text-muted-foreground">
+              <Wrench className="size-7 transition-colors duration-300 group-hover:text-primary" aria-hidden="true" />
               <span className="text-xs">No part photo</span>
             </div>
           )}
@@ -106,7 +106,7 @@ export function ListingCard({
       <CardContent className="flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="space-y-2">
           <div className="flex items-start justify-between gap-2">
-            <span className="font-heading text-lg font-bold text-foreground">
+            <span className="font-heading text-lg font-semibold tracking-tight text-foreground tabular-nums">
               {formatCad(listing.price)}
             </span>
             <ConditionBadge condition={listing.condition} />
