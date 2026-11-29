@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import { ArrowRight, MapPin } from "lucide-react";
+import { ArrowRight, Leaf, MapPin } from "lucide-react";
 import { SearchForm } from "@/components/search-form";
 import { Button } from "@/components/ui/button";
+import { formatKg, hasImpact, toWeightKg } from "@/lib/impact/impact";
 import { loadSearchCities } from "@/lib/search/cities";
 import { SEARCH_EXAMPLES, exampleHref, exampleLabel } from "@/lib/search/examples";
 import { resolveOriginCity } from "@/lib/search/search";
+import { createClient } from "@/lib/supabase/server";
 
 const STEPS = [
   { title: "Enter a VIN", body: "We decode the year, make, model and trim for you." },
@@ -49,6 +51,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <ImpactStrip />
+      </Suspense>
 
       <section className="mx-auto grid max-w-6xl gap-5 px-4 pb-12 md:grid-cols-2">
         <div className="flex flex-col gap-3 rounded-2xl bg-foreground p-8 text-background">
@@ -117,5 +123,45 @@ async function HeroSearchForm() {
       selectedCity={defaultCity?.name ?? ""}
       className="shadow-md"
     />
+  );
+}
+
+async function ImpactStrip() {
+  await connection();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("marketplace_impact").maybeSingle<{
+    saved_kg: number | string;
+    sold_count: number;
+    listed_kg: number | string;
+    listed_count: number;
+  }>();
+  // A nice-to-have: if it fails, the landing page just goes without it.
+  if (error) console.error("Failed to load marketplace impact", error);
+
+  const savedKg = toWeightKg(data?.saved_kg) ?? 0;
+  const listedKg = toWeightKg(data?.listed_kg) ?? 0;
+  if (!hasImpact(savedKg) && !hasImpact(listedKg)) return null;
+
+  return (
+    <section className="mx-auto max-w-6xl px-4 pb-12">
+      <div className="flex flex-wrap items-center gap-x-10 gap-y-4 rounded-2xl border border-primary/20 bg-primary/5 px-6 py-5">
+        <Leaf className="size-7 shrink-0 text-primary" aria-hidden="true" />
+        {hasImpact(savedKg) && (
+          <div>
+            <p className="font-heading text-3xl font-bold text-primary">{formatKg(savedKg)}</p>
+            <p className="text-sm text-muted-foreground">kept out of the scrapyard by parts sold here</p>
+          </div>
+        )}
+        {hasImpact(listedKg) && (
+          <div>
+            <p className="font-heading text-3xl font-bold">{formatKg(listedKg)}</p>
+            <p className="text-sm text-muted-foreground">of used parts available across the Okanagan</p>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground sm:ms-auto sm:max-w-48 sm:text-right">
+          Estimated from typical weights for each part type.
+        </p>
+      </div>
+    </section>
   );
 }

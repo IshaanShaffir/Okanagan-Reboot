@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft, Building2, CalendarRange, Hash, MapPin, User, Wrench } from "lucide-react";
+import { ArrowLeft, Building2, CalendarRange, Hash, Leaf, MapPin, User, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile, getSessionUser } from "@/lib/auth/session";
 import {
@@ -17,6 +17,7 @@ import {
   messageAction,
   type DonorVehicle,
 } from "@/lib/listings/detail";
+import { formatKg, hasImpact, toWeightKg } from "@/lib/impact/impact";
 import { AiNoticeBanner } from "@/components/ai-notice-banner";
 import { ConditionBadge } from "@/components/condition-badge";
 import { MessageSellerButton } from "@/components/message-seller-button";
@@ -30,7 +31,7 @@ const LISTING_COLUMNS = `
   id, seller_id, title, description, condition, price_cents, status, ai_suggested,
   fit_make, fit_model, fit_year_min, fit_year_max, oem_part_number,
   lat, lng, image_url, city_id, created_at,
-  category:part_categories(name),
+  category:part_categories(name, avg_weight_kg),
   seller:profiles(display_name, is_business, business_name, city_id, created_at)
 `;
 
@@ -53,7 +54,7 @@ type ListingRow = {
   image_url: string | null;
   city_id: string | null;
   created_at: string;
-  category: { name: string } | null;
+  category: { name: string; avg_weight_kg: number | string | null } | null;
   seller: {
     display_name: string | null;
     is_business: boolean;
@@ -124,6 +125,7 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
   const donorTitle = vehicle ? describeVehicle(vehicle) : null;
   const vehiclePhotos = vehicle?.photo_urls ?? [];
   const heroPhoto = listing.image_url ?? vehiclePhotos[0] ?? null;
+  const weightKg = toWeightKg(listing.category?.avg_weight_kg);
   const heroIsVehicle = !listing.image_url && Boolean(heroPhoto);
   const seller = listing.seller;
   const sellerName =
@@ -280,6 +282,19 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
                   </dd>
                 </div>
               </div>
+              {weightKg !== null && hasImpact(weightKg) && (
+                <div className="flex items-start gap-2.5">
+                  <Leaf className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                  <div>
+                    <dt className="sr-only">Environmental impact</dt>
+                    <dd>
+                      {listing.status === "sold" ? "Kept " : "Buying it used keeps "}
+                      <span className="font-medium text-primary">{formatKg(weightKg)}</span> out of the
+                      scrapyard
+                    </dd>
+                  </div>
+                </div>
+              )}
             </dl>
 
             <MessageSellerButton
