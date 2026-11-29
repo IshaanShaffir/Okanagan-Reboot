@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { User } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,11 @@ const navLinks = [
 ];
 
 async function HeaderAuth() {
+  // Checking the session reads Date.now() (token expiry), which Cache Components
+  // refuses to prerender — so say outright that this is request-time work. Only
+  // bites when a session cookie exists, which is why it's invisible logged out.
+  await connection();
+
   const supabase = await createClient();
   const {
     data: { user },
