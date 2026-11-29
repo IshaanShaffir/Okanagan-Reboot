@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { User } from "lucide-react";
@@ -7,7 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getUnreadCount } from "@/lib/messaging/queries";
 import { unreadBadge } from "@/lib/messaging/inbox";
 import { Button } from "@/components/ui/button";
+import { MobileNav } from "@/components/mobile-nav";
 import { SignOutButton } from "@/components/sign-out-button";
+import { cn } from "@/lib/utils";
 
 const navLinks = [
   { href: "/search", label: "Find parts" },
@@ -17,22 +19,28 @@ const navLinks = [
   { href: "/inbox", label: "Inbox" },
 ];
 
-const navLinkClass =
+const desktopLinkClass =
   "whitespace-nowrap rounded-md px-2 py-1 text-muted-foreground transition-colors hover:text-foreground";
+const mobileLinkClass =
+  "flex min-h-12 items-center rounded-md px-3 text-base text-foreground transition-colors hover:bg-muted";
 
-// Unread messages for the signed-in user (#33). Streams in after the header, and the
-// reply / mark-read server actions refresh() it.
-async function InboxUnreadBadge() {
+// Unread messages for the signed-in user (#33). The desktop badge, the phone menu
+// badge and the menu-button dot all read this; cache() makes it one query per render.
+// The reply / mark-read server actions refresh() it.
+const getUnread = cache(async (): Promise<number> => {
   await connection();
   const user = await getSessionUser();
-  if (!user) return null;
-  let count = 0;
+  if (!user) return 0;
   try {
-    count = await getUnreadCount(await createClient(), user.id);
+    return await getUnreadCount(await createClient(), user.id);
   } catch (error) {
     console.error("Failed to load the unread count", error);
-    return null;
+    return 0;
   }
+});
+
+async function InboxUnreadBadge() {
+  const count = await getUnread();
   const label = unreadBadge(count);
   if (!label) return null;
   return (
@@ -45,14 +53,41 @@ async function InboxUnreadBadge() {
   );
 }
 
-async function HeaderAuth() {
+/** Dot on the closed phone-menu button, so unread messages aren't hidden. */
+async function UnreadDot() {
+  const count = await getUnread();
+  if (count <= 0) return null;
+  return (
+    <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-primary ring-2 ring-background">
+      <span className="sr-only">{count} unread messages</span>
+    </span>
+  );
+}
+
+async function HeaderAuth({ layout }: { layout: "desktop" | "mobile" }) {
   await connection();
   const user = await getSessionUser();
+  const mobile = layout === "mobile";
 
   if (user) {
     const profile = await getCurrentProfile();
     const displayLabel =
       profile?.display_name?.trim() || user.email || "Profile";
+
+    if (mobile) {
+      return (
+        <div className="flex items-center justify-between gap-3 border-t px-3 pt-3">
+          <Link
+            href="/profile"
+            className="inline-flex min-h-11 min-w-0 items-center gap-2 truncate text-sm font-medium"
+          >
+            <User className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate">{displayLabel}</span>
+          </Link>
+          <SignOutButton />
+        </div>
+      );
+    }
 
     return (
       <div className="flex items-center gap-2 pl-1">
@@ -63,7 +98,7 @@ async function HeaderAuth() {
           className="inline-flex max-w-44 items-center gap-1.5 truncate rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
         >
           <User className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="hidden truncate sm:inline">{displayLabel}</span>
+          <span className="truncate">{displayLabel}</span>
         </Link>
         <SignOutButton />
       </div>
@@ -71,11 +106,11 @@ async function HeaderAuth() {
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+    <div className={cn("flex items-center gap-2", mobile && "border-t px-3 pt-3")}>
+      <Button asChild variant={mobile ? "outline" : "ghost"} size={mobile ? "lg" : "sm"} className={cn(mobile && "h-11 flex-1")}>
         <Link href="/signup">Sign up</Link>
       </Button>
-      <Button asChild size="sm">
+      <Button asChild size={mobile ? "lg" : "sm"} className={cn(mobile && "h-11 flex-1")}>
         <Link href="/login">Sign in</Link>
       </Button>
     </div>
@@ -92,9 +127,22 @@ function HeaderAuthFallback() {
   );
 }
 
+function NavLink({ href, label, className }: { href: string; label: string; className: string }) {
+  return (
+    <Link href={href} className={className}>
+      {label}
+      {href === "/inbox" && (
+        <Suspense fallback={null}>
+          <InboxUnreadBadge />
+        </Suspense>
+      )}
+    </Link>
+  );
+}
+
 export function SiteHeader() {
   return (
-    <header className="border-b bg-background">
+    <header className="relative border-b bg-background">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
         <Link
           href="/"
@@ -103,22 +151,33 @@ export function SiteHeader() {
           PartCycle
         </Link>
 
-        <nav className="flex items-center gap-1 overflow-x-auto text-sm sm:gap-4">
+        <nav aria-label="Main" className="hidden items-center gap-4 text-sm lg:flex">
           {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className={navLinkClass}>
-              {link.label}
-              {link.href === "/inbox" && (
-                <Suspense fallback={null}>
-                  <InboxUnreadBadge />
-                </Suspense>
-              )}
-            </Link>
+            <NavLink key={link.href} {...link} className={desktopLinkClass} />
           ))}
-
           <Suspense fallback={<HeaderAuthFallback />}>
-            <HeaderAuth />
+            <HeaderAuth layout="desktop" />
           </Suspense>
         </nav>
+
+        <MobileNav
+          indicator={
+            <Suspense fallback={null}>
+              <UnreadDot />
+            </Suspense>
+          }
+        >
+          <nav aria-label="Main" className="mx-auto max-w-6xl space-y-1 px-2 py-3">
+            {navLinks.map((link) => (
+              <NavLink key={link.href} {...link} className={mobileLinkClass} />
+            ))}
+            <div className="pt-2">
+              <Suspense fallback={null}>
+                <HeaderAuth layout="mobile" />
+              </Suspense>
+            </div>
+          </nav>
+        </MobileNav>
       </div>
     </header>
   );

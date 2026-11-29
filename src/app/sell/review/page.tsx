@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { redirect, notFound } from "next/navigation";
+import { connection } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { PartsReviewLoader } from "@/components/parts-review-loader";
+import { PartsReviewSkeleton } from "@/components/parts-review-skeleton";
 
 interface SellReviewPageProps {
     searchParams: Promise<{
@@ -13,6 +15,9 @@ interface SellReviewPageProps {
 async function ReviewContent({
     searchParams,
 }: SellReviewPageProps) {
+    // Per-request page; the Supabase client reads the clock, which cacheComponents
+    // only allows once the render is marked dynamic.
+    await connection();
     const { vehicle: vehicleId } = await searchParams;
 
     if (!vehicleId || !z.uuid().safeParse(vehicleId).success) {
@@ -40,7 +45,7 @@ async function ReviewContent({
         return (
             <div className="mx-auto max-w-xl px-4 py-16 text-center">
                 <p role="alert" className="text-destructive">
-                    Unable to load your vehicle. Please try again.
+                    Couldn&apos;t load your vehicle. Refresh the page to try again.
                 </p>
             </div>
         );
@@ -63,11 +68,7 @@ export default function SellReviewPage({
 }: SellReviewPageProps) {
     return (
         <Suspense
-            fallback={
-                <div className="py-16 text-center">
-                    Loading your vehicle...
-                </div>
-            }
+            fallback={<PartsReviewSkeleton waiting={false} />}
         >
             <ReviewContent searchParams={searchParams} />
         </Suspense>
