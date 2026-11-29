@@ -2,12 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { PartsReview } from "@/components/parts-review";
+import { PartsReviewSkeleton } from "@/components/parts-review-skeleton";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, RotateCcw } from "lucide-react";
 import {
     AiPartsResponseSchema,
     type AiPartsResponse,
 } from "@/lib/parts/schema";
+import {
+    describeGenerateFailure,
+    readJsonBody,
+} from "@/lib/parts/generate-errors";
 
 interface PartsReviewLoaderProps {
     vehicleId: string;
@@ -32,36 +37,50 @@ export function PartsReviewLoader({
             setData(null);
 
             try {
-                const response = await fetch("/api/ai/generate-parts", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ vin }),
-                    signal: controller.signal,
-                });
+                let response: Response;
+                try {
+                    response = await fetch("/api/ai/generate-parts", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({ vin }),
+                        signal: controller.signal,
+                    });
+                } catch {
+                    if (!controller.signal.aborted) {
+                        setError(describeGenerateFailure({ kind: "network" }));
+                    }
+                    return;
+                }
 
-                const body = await response.json();
+                // Not response.json(): a crash or platform timeout returns HTML,
+                // which would surface as a raw "Unexpected token <" SyntaxError.
+                const body = await readJsonBody(response);
+                if (controller.signal.aborted) return;
 
                 if (!response.ok) {
-                    throw new Error(
-                        body.error || "Failed to generate parts"
-                    );
-                }
-
-                const result = AiPartsResponseSchema.parse(body);
-
-                if (!controller.signal.aborted) {
-                    setData(result);
-                }
-            } catch (error) {
-                if (!controller.signal.aborted) {
                     setError(
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to generate parts"
+                        describeGenerateFailure({
+                            kind: "http",
+                            status: response.status,
+                            body,
+                        })
                     );
+                    return;
                 }
+
+                const result = AiPartsResponseSchema.safeParse(body);
+
+                if (!result.success) {
+                    console.error("Unexpected parts response", result.error);
+                    setError(
+                        describeGenerateFailure({ kind: "invalid_response" })
+                    );
+                    return;
+                }
+
+                setData(result.data);
             } finally {
                 if (!controller.signal.aborted) {
                     setLoading(false);
@@ -75,30 +94,23 @@ export function PartsReviewLoader({
     }, [vin, attempt]);
 
     if (loading) {
-        return (
-            <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
-                <Loader2 className="size-8 animate-spin text-primary" />
-                <h1 className="text-xl font-bold">
-                    Generating suggested parts
-                </h1>
-                <p className="text-muted-foreground">
-                    AI is preparing a suggested parts inventory for
-                    your vehicle. This may take a moment.
-                </p>
-            </div>
-        );
+        return <PartsReviewSkeleton />;
     }
 
     if (error || !data) {
         return (
-            <div className="mx-auto max-w-xl space-y-4 px-4 py-16 text-center">
-                <h1 className="text-xl font-bold">
-                    Unable to generate parts
+            <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
+                <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                    <AlertTriangle className="size-6" aria-hidden="true" />
+                </div>
+                <h1 className="font-heading text-xl font-bold">
+                    Couldn&apos;t generate parts
                 </h1>
-                <p role="alert" className="text-destructive">
+                <p role="alert" className="text-muted-foreground">
                     {error || "No parts were returned."}
                 </p>
                 <Button onClick={() => setAttempt((previous) => previous + 1)}>
+                    <RotateCcw aria-hidden="true" />
                     Try again
                 </Button>
             </div>

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowRight, MapPin } from "lucide-react";
 import { SearchForm } from "@/components/search-form";
@@ -105,6 +106,8 @@ export default function Home() {
 }
 
 async function HeroSearchForm() {
+  // Per-request (reads the session); see the cacheComponents note on /listings/[id].
+  await connection();
   const { cities, profileCityId } = await loadSearchCities();
   const defaultCity = resolveOriginCity(cities, null, profileCityId);
 

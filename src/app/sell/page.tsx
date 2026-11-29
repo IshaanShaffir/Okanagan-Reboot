@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { SellVinForm } from "@/components/sell-vin-form";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -14,8 +15,10 @@ async function VinFormWithCities({
 }: {
   searchParams: Promise<{ vin?: string }>;
 }) {
-  // Awaited in here rather than in the page: searchParams is a dynamic read, and
-  // above the Suspense boundary it stops the route prerendering at all.
+  // Per-request (reads the session); see the cacheComponents note on /listings/[id].
+  await connection();
+  // searchParams is awaited in here rather than in the page: it's a dynamic read,
+  // and above the Suspense boundary it stops the route prerendering at all.
   const { vin } = await searchParams;
   const supabase = await createClient();
   const { data: cities, error } = await supabase
