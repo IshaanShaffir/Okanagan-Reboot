@@ -36,10 +36,12 @@ export interface SellVinFormCity {
 
 export interface SellVinFormProps {
   cities: SellVinFormCity[];
+  /** Carried over from a link, e.g. the valuation page's "list these parts" CTA. */
+  initialVin?: string;
 }
 
-export function SellVinForm({ cities }: SellVinFormProps) {
-  const [vin, setVin] = React.useState("");
+export function SellVinForm({ cities, initialVin = "" }: SellVinFormProps) {
+  const [vin, setVin] = React.useState(initialVin.toUpperCase());
   const [vehicle, setVehicle] = React.useState<DecodedVehicle | null>(null);
   const [decoding, setDecoding] = React.useState(false);
   const [decodeError, setDecodeError] = React.useState<string | null>(null);
