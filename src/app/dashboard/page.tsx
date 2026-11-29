@@ -40,7 +40,7 @@ async function DashboardContent() {
         .order("created_at", { ascending: false }),
       supabase
         .from("listings")
-        .select("id, vehicle_id, title, description, price_cents, condition, status, ai_suggested, category:part_categories(avg_weight_kg)")
+        .select("id, vehicle_id, title, description, price_cents, condition, status, ai_suggested, image_url, category:part_categories(avg_weight_kg)")
         .eq("seller_id", user.id)
         .order("title"),
       supabase.from("cities").select("id, name"),
@@ -97,6 +97,7 @@ async function DashboardContent() {
     condition: listing.condition,
     status: listing.status,
     aiSuggested: listing.ai_suggested,
+    imageUrl: listing.image_url,
     // A to-one embed, but supabase-js can't tell without generated DB types and types it as an array.
     weightKg: toWeightKg(
       (listing.category as unknown as { avg_weight_kg: number | string | null } | null)?.avg_weight_kg
@@ -105,6 +106,7 @@ async function DashboardContent() {
 
   return (
     <SellerDashboard
+      sellerId={user.id}
       groups={groupListingsByVehicle(dashboardVehicles, dashboardListings)}
     />
   );

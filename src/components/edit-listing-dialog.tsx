@@ -8,6 +8,7 @@ import {
   type DashboardListing,
   type ListingCondition,
 } from "@/lib/listings/dashboard";
+import { ListingPhotoField } from "@/components/listing-photo-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,14 +44,19 @@ export interface ListingEdits {
 export interface EditListingDialogProps {
   /** The listing being edited, or null when the dialog is closed. */
   listing: DashboardListing | null;
+  sellerId: string;
   onClose: () => void;
   onSave: (listingId: string, edits: ListingEdits) => Promise<boolean>;
+  /** The part photo saves on its own, straight away; this mirrors it into the list. */
+  onPhotoChange: (listingId: string, imageUrl: string | null) => void;
 }
 
 export function EditListingDialog({
   listing,
+  sellerId,
   onClose,
   onSave,
+  onPhotoChange,
 }: EditListingDialogProps) {
   const [saving, setSaving] = React.useState(false);
 
@@ -69,6 +75,8 @@ export function EditListingDialog({
           <EditListingForm
             key={listing.id}
             listing={listing}
+            sellerId={sellerId}
+            onPhotoChange={onPhotoChange}
             saving={saving}
             setSaving={setSaving}
             onClose={onClose}
@@ -82,6 +90,8 @@ export function EditListingDialog({
 
 interface EditListingFormProps {
   listing: DashboardListing;
+  sellerId: string;
+  onPhotoChange: EditListingDialogProps["onPhotoChange"];
   saving: boolean;
   setSaving: (saving: boolean) => void;
   onClose: () => void;
@@ -90,6 +100,8 @@ interface EditListingFormProps {
 
 function EditListingForm({
   listing,
+  sellerId,
+  onPhotoChange,
   saving,
   setSaving,
   onClose,
@@ -138,6 +150,14 @@ function EditListingForm({
       </DialogHeader>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        <ListingPhotoField
+          listingId={listing.id}
+          sellerId={sellerId}
+          imageUrl={listing.imageUrl ?? null}
+          onChange={(imageUrl) => onPhotoChange(listing.id, imageUrl)}
+          disabled={saving}
+        />
+
         <div className="space-y-1.5">
           <label htmlFor="listing-price" className="text-sm font-medium">
             Price (CAD)

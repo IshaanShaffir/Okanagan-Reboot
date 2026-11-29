@@ -20,10 +20,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export interface SellerDashboardProps {
+  /** The signed-in seller; part photos are stored under their folder. */
+  sellerId: string;
   groups: VehicleWithListings[];
 }
 
-export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps) {
+export function SellerDashboard({ sellerId, groups: initialGroups }: SellerDashboardProps) {
   const [groups, setGroups] = React.useState(initialGroups);
   const [busyIds, setBusyIds] = React.useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = React.useState<DashboardListing | null>(null);
@@ -258,8 +260,14 @@ export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps)
 
       <EditListingDialog
         listing={editing}
+        sellerId={sellerId}
         onClose={() => setEditing(null)}
         onSave={handleSave}
+        onPhotoChange={(listingId, imageUrl) => {
+          patchListing(listingId, { imageUrl });
+          setEditing((current) => (current?.id === listingId ? { ...current, imageUrl } : current));
+          toast.success(imageUrl ? "Photo saved." : "Photo removed.");
+        }}
       />
     </div>
   );

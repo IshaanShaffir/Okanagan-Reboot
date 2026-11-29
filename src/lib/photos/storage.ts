@@ -16,6 +16,18 @@ export function vehiclePhotoObjectPath(
 }
 
 /**
+ * `<seller-id>/listings/<listing-id>/<random>.jpg`: a photo of one part. Same bucket
+ * and same owner-first rule as vehicle photos, so the existing storage policies cover it.
+ */
+export function listingPhotoObjectPath(
+  sellerId: string,
+  listingId: string,
+  fileName = crypto.randomUUID()
+): string {
+  return `${sellerId}/listings/${listingId}/${fileName}.jpg`;
+}
+
+/**
  * Recover the object path from a public URL, so removing a thumbnail can also delete
  * the stored object. Returns null for anything that isn't a public URL for this
  * bucket — a seeded placeholder image, say, which we should leave alone.

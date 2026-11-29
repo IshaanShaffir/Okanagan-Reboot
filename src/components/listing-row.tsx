@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Camera, Loader2, Sparkles } from "lucide-react";
 import {
   formatCents,
   type DashboardListing,
@@ -55,8 +55,25 @@ export function ListingRow({
         busy && "opacity-60"
       )}
     >
+      {/* The part photo, or an empty slot that opens the editor to add one. */}
+      <button
+        type="button"
+        onClick={() => onEdit(listing)}
+        disabled={busy}
+        className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed border-foreground/20 bg-muted/60 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+        aria-label={listing.imageUrl ? `Change photo of ${listing.title}` : `Add a photo of ${listing.title}`}
+        title={listing.imageUrl ? "Change photo" : "Add photo"}
+      >
+        {listing.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- user uploads from Supabase storage
+          <img src={listing.imageUrl} alt="" className="size-full object-cover" />
+        ) : (
+          <Camera className="size-4" aria-hidden="true" />
+        )}
+      </button>
+
       {/* Phones: the title gets its own line (and may wrap); the rest sits below it. */}
-      <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+      <div className="min-w-0 flex-1 sm:basis-0">
         <div className="flex items-center gap-1.5">
           <span className="line-clamp-2 font-medium sm:line-clamp-none sm:truncate">{listing.title}</span>
           {listing.aiSuggested && (
