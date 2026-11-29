@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { SuggestedPart } from "../parts/schema";
-import { VALUATION_ASSUMPTIONS } from "./assumptions";
-import { computeOptions, pickRecommendation, sumPartsValueCents } from "./compute";
+import { SELL_THROUGH_OPTIONS, VALUATION_ASSUMPTIONS } from "./assumptions";
+import {
+  computeOptions,
+  computePartOut,
+  pickRecommendation,
+  sumPartsValueCents,
+} from "./compute";
 import type { AiValuation, PartsSource } from "./schema";
 
 function part(priceMin: number, priceMax: number): SuggestedPart {
@@ -64,12 +69,41 @@ describe("computeOptions", () => {
     partsSource: "cached",
   });
 
-  it("nets parting out after labour, storage and disposal", () => {
-    // $4,180 parts − (20h × $55) $1,100 − (4mo × $75) $300 − $200 disposal = $2,580
+  it("nets parting out per #36: revenue − costs + shell scrap", () => {
+    // $4,180 × 0.7 = $2,926 revenue
+    //   − (20h × $55) $1,100 − (4mo × $75) $300 − $200 disposal + $500 shell
+    //   = $1,826
+    expect(options.parts.sell_through).toBe(0.7);
+    expect(options.parts.parts_revenue_cents).toBe(292_600);
     expect(options.parts.labour_cost_cents).toBe(110_000);
     expect(options.parts.storage_cost_cents).toBe(30_000);
     expect(options.parts.disposal_cost_cents).toBe(20_000);
-    expect(options.parts.net_cents).toBe(258_000);
+    expect(options.parts.shell_scrap_cents).toBe(50_000);
+    expect(options.parts.net_cents).toBe(182_600);
+  });
+
+  it("keeps the full parts value alongside the discounted revenue", () => {
+    // The page shows both: what's listed, and what's assumed to sell.
+    expect(options.parts.parts_value_cents).toBe(418_000);
+  });
+
+  it("credits the shell scrap at the same value as scrapping it whole", () => {
+    expect(options.parts.shell_scrap_cents).toBe(options.scrap.net_cents);
+  });
+
+  it("raises the part-out net as sell-through rises", () => {
+    const nets = SELL_THROUGH_OPTIONS.map(
+      (sellThrough) =>
+        computeOptions({
+          ai,
+          partsValueCents: 418_000,
+          listingCount: 26,
+          partsSource: "cached",
+          sellThrough,
+        }).parts.net_cents
+    );
+    expect(nets).toEqual([...nets].sort((a, b) => a - b));
+    expect(new Set(nets).size).toBe(SELL_THROUGH_OPTIONS.length);
   });
 
   it("uses the midpoint of the model's range as the net for whole and scrap", () => {
@@ -92,7 +126,8 @@ describe("computeOptions", () => {
       listingCount: 4,
       partsSource: "cached",
     });
-    // $500 of parts against $3,300 of labour: a real answer, and it's "don't".
+    // $500 of parts at 70% against $3,300 of labour, even with the shell credited:
+    // a real answer, and it's "don't".
     expect(thin.parts.net_cents).toBeLessThan(0);
   });
 
@@ -105,6 +140,46 @@ describe("computeOptions", () => {
       assumptions: { ...VALUATION_ASSUMPTIONS, labourRateCentsPerHour: 1_000 },
     });
     expect(cheaper.parts.labour_cost_cents).toBe(20_000);
+  });
+});
+
+describe("computePartOut", () => {
+  // This is the function the page re-runs on every selector change, so it has to
+  // give the same answer as the route for the same sell-through.
+  const options = computeOptions({
+    ai,
+    partsValueCents: 418_000,
+    listingCount: 26,
+    partsSource: "cached",
+  });
+
+  it("matches computeOptions when re-run with the same sell-through", () => {
+    expect(computePartOut(options.parts, options.scrap.net_cents, 0.7)).toEqual(
+      options.parts
+    );
+  });
+
+  it("recomputes revenue and net for a different sell-through", () => {
+    const low = computePartOut(options.parts, options.scrap.net_cents, 0.5);
+    // $4,180 × 0.5 = $2,090 − $1,100 − $300 − $200 + $500 = $990
+    expect(low.parts_revenue_cents).toBe(209_000);
+    expect(low.net_cents).toBe(99_000);
+    expect(low.sell_through).toBe(0.5);
+  });
+
+  it("leaves the costs and the model's figures untouched", () => {
+    const high = computePartOut(options.parts, options.scrap.net_cents, 0.9);
+    expect(high.labour_cost_cents).toBe(options.parts.labour_cost_cents);
+    expect(high.storage_cost_cents).toBe(options.parts.storage_cost_cents);
+    expect(high.disposal_cost_cents).toBe(options.parts.disposal_cost_cents);
+    expect(high.labour_hours).toBe(options.parts.labour_hours);
+    expect(high.parts_value_cents).toBe(options.parts.parts_value_cents);
+  });
+
+  it("is repeatable — moving the selector back and forth lands on the same number", () => {
+    const once = computePartOut(options.parts, options.scrap.net_cents, 0.5);
+    const back = computePartOut(once, options.scrap.net_cents, 0.7);
+    expect(back.net_cents).toBe(options.parts.net_cents);
   });
 });
 

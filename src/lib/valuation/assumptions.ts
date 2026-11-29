@@ -14,6 +14,16 @@ export interface ValuationAssumptions {
   storageCentsPerMonth: number;
 }
 
+/**
+ * Share of the listed parts that actually sell. Nobody clears a whole inventory:
+ * the common, high-demand parts move and the rest sit. The valuation page (#36)
+ * lets the seller try each of these; the middle one is what the API returns by
+ * default and what the recommendation is based on.
+ */
+export const SELL_THROUGH_OPTIONS = [0.5, 0.7, 0.9] as const;
+
+export const DEFAULT_SELL_THROUGH = 0.7;
+
 export const VALUATION_ASSUMPTIONS: ValuationAssumptions = {
   /**
    * $55/hour. A yard's own labour cost, deliberately well under the ~$120–150/hr

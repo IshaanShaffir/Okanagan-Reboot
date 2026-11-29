@@ -138,12 +138,21 @@ export const ValuationResponseSchema = z.object({
       parts_value_cents: z.number().int(),
       listing_count: z.number().int(),
       parts_source: PartsSourceSchema,
+      /** Share of the listed parts assumed to sell (#36). */
+      sell_through: z.number().min(0).max(1),
+      /** parts_value × sell_through: what actually comes in. */
+      parts_revenue_cents: z.number().int(),
       labour_hours: z.number(),
       labour_cost_cents: z.number().int(),
       storage_months: z.number(),
       storage_cost_cents: z.number().int(),
       disposal_cost_cents: z.number().int(),
-      /** parts_value − labour − storage − disposal. Can go negative. */
+      /** The stripped shell still goes to the scrapper, so it earns here too. */
+      shell_scrap_cents: z.number().int(),
+      /**
+       * parts_revenue − labour − storage − disposal + shell_scrap.
+       * Can go negative, and that's a real answer: don't part this one out.
+       */
       net_cents: z.number().int(),
       rationale: z.string(),
     }),

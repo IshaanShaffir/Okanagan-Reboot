@@ -1,5 +1,9 @@
 import type { SuggestedPart } from "../parts/schema";
-import { VALUATION_ASSUMPTIONS, type ValuationAssumptions } from "./assumptions";
+import {
+  DEFAULT_SELL_THROUGH,
+  VALUATION_ASSUMPTIONS,
+  type ValuationAssumptions,
+} from "./assumptions";
 import type {
   AiValuation,
   PartsSource,
@@ -32,16 +36,53 @@ export interface ComputeValuationInput {
   partsValueCents: number;
   listingCount: number;
   partsSource: PartsSource;
+  /** Share of listed parts that sell; defaults to DEFAULT_SELL_THROUGH. */
+  sellThrough?: number;
   assumptions?: ValuationAssumptions;
 }
 
 export type ValuationOptions = ValuationResponse["options"];
+export type PartOutOption = ValuationOptions["parts"];
+
+/**
+ * Parting out, line by line (#36):
+ *
+ *   parts value × sell-through − labour − storage − disposal + shell scrap
+ *
+ * The two terms beyond the obvious: not every listed part sells, and once it's
+ * stripped the shell still goes to the scrapper, so that revenue belongs here too
+ * rather than only in the scrap-it-whole column.
+ *
+ * Separated from computeOptions so the page can re-run it as the seller moves the
+ * sell-through selector, without another model call and without a second formula.
+ */
+export function computePartOut(
+  parts: Omit<PartOutOption, "net_cents" | "sell_through" | "parts_revenue_cents">,
+  scrapNetCents: number,
+  sellThrough: number
+): PartOutOption {
+  const partsRevenueCents = Math.round(parts.parts_value_cents * sellThrough);
+
+  return {
+    ...parts,
+    sell_through: sellThrough,
+    parts_revenue_cents: partsRevenueCents,
+    shell_scrap_cents: scrapNetCents,
+    net_cents:
+      partsRevenueCents -
+      parts.labour_cost_cents -
+      parts.storage_cost_cents -
+      parts.disposal_cost_cents +
+      scrapNetCents,
+  };
+}
 
 export function computeOptions({
   ai,
   partsValueCents,
   listingCount,
   partsSource,
+  sellThrough = DEFAULT_SELL_THROUGH,
   assumptions = VALUATION_ASSUMPTIONS,
 }: ComputeValuationInput): ValuationOptions {
   const labourCostCents = Math.round(
@@ -51,6 +92,7 @@ export function computeOptions({
     ai.parting_out.storage_months * assumptions.storageCentsPerMonth
   );
   const disposalCostCents = ai.parting_out.disposal_cost_cad * 100;
+  const scrapNetCents = midpointCents(ai.scrap.price_min, ai.scrap.price_max);
 
   return {
     whole: {
@@ -62,23 +104,26 @@ export function computeOptions({
       ),
       rationale: ai.whole_vehicle.rationale,
     },
-    parts: {
-      parts_value_cents: partsValueCents,
-      listing_count: listingCount,
-      parts_source: partsSource,
-      labour_hours: ai.parting_out.labour_hours,
-      labour_cost_cents: labourCostCents,
-      storage_months: ai.parting_out.storage_months,
-      storage_cost_cents: storageCostCents,
-      disposal_cost_cents: disposalCostCents,
-      net_cents:
-        partsValueCents - labourCostCents - storageCostCents - disposalCostCents,
-      rationale: ai.parting_out.rationale,
-    },
+    parts: computePartOut(
+      {
+        parts_value_cents: partsValueCents,
+        listing_count: listingCount,
+        parts_source: partsSource,
+        labour_hours: ai.parting_out.labour_hours,
+        labour_cost_cents: labourCostCents,
+        storage_months: ai.parting_out.storage_months,
+        storage_cost_cents: storageCostCents,
+        disposal_cost_cents: disposalCostCents,
+        shell_scrap_cents: scrapNetCents,
+        rationale: ai.parting_out.rationale,
+      },
+      scrapNetCents,
+      sellThrough
+    ),
     scrap: {
       revenue_cents_min: ai.scrap.price_min * 100,
       revenue_cents_max: ai.scrap.price_max * 100,
-      net_cents: midpointCents(ai.scrap.price_min, ai.scrap.price_max),
+      net_cents: scrapNetCents,
       estimated_weight_kg: ai.scrap.estimated_weight_kg,
       rationale: ai.scrap.rationale,
     },
