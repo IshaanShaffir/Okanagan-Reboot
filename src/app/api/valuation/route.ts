@@ -18,6 +18,11 @@ import {
 } from "@/lib/valuation/schema";
 import { VALUATION_ASSUMPTIONS } from "@/lib/valuation/assumptions";
 import {
+  readCachedValuation,
+  valuationCacheKey,
+  writeCachedValuation,
+} from "@/lib/valuation/cache";
+import {
   computeOptions,
   pickRecommendation,
   sumPartsValueCents,
@@ -27,9 +32,9 @@ import {
 export const maxDuration = 60;
 
 /**
- * Valuations are not cached. Unlike a decode or a parts list, the answer depends on
- * the mileage and damage in the request, so a per-VIN cache entry would serve one
- * seller's numbers to another. The expensive half — the parts list — is cached.
+ * Valuations are cached per VIN *and per set of inputs* — the same car at 90,000 km
+ * and at 300,000 km are different questions, so a VIN-only cache would serve one
+ * seller's numbers to another. See src/lib/valuation/cache.ts.
  */
 export async function POST(request: Request) {
   let body: unknown;
@@ -55,13 +60,30 @@ export async function POST(request: Request) {
 
   let vehicle: DecodedVehicle | null = null;
   let cachedParts: AiPartsResponse | null = null;
+  let storedValuations: unknown = null;
+  const cacheKey = valuationCacheKey(input);
 
   if (vin) {
-    const { data: cached } = await supabase
+    const { data: cached, error: cacheReadError } = await supabase
       .from("ai_cache")
-      .select("decoded_json, parts_json")
+      .select("decoded_json, parts_json, valuation_json")
       .eq("vin", vin)
       .maybeSingle();
+
+    // A failed read here isn't fatal — but it means every cache below misses, so
+    // the request silently costs model calls. Most likely cause: the
+    // valuation_json migration hasn't been pushed to this environment yet.
+    if (cacheReadError) {
+      console.error("Failed to read ai_cache; proceeding uncached", cacheReadError);
+    }
+
+    storedValuations = cached?.valuation_json ?? null;
+
+    // Same VIN, same mileage, same damage: no reason to ask the model again.
+    const previous = readCachedValuation(storedValuations, cacheKey);
+    if (previous) {
+      return NextResponse.json(previous);
+    }
 
     if (cached?.parts_json) {
       const parsedParts = AiPartsResponseSchema.safeParse(cached.parts_json);
@@ -197,8 +219,9 @@ export async function POST(request: Request) {
     generated_at: new Date().toISOString(),
   };
 
+  let validated: ValuationResponse;
   try {
-    return NextResponse.json(ValuationResponseSchema.parse(response));
+    validated = ValuationResponseSchema.parse(response);
   } catch (error) {
     // Our own contract broke, not the model's — worth a 500 rather than shipping
     // a shape the valuation page can't read.
@@ -211,4 +234,14 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+
+  if (vin) {
+    const { error: cacheError } = await supabase.from("ai_cache").upsert({
+      vin,
+      valuation_json: writeCachedValuation(storedValuations, cacheKey, validated),
+    });
+    if (cacheError) console.error("Failed to cache the valuation", cacheError);
+  }
+
+  return NextResponse.json(validated);
 }
