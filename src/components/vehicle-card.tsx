@@ -1,6 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
-import { Car, Gauge, MapPin, Wrench } from "lucide-react";
+import { Car, Gauge, ImagePlus, MapPin, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,12 @@ export interface VehicleCardProps {
   href?: string;
   compact?: boolean;
   className?: string;
+  /**
+   * Makes the photo area a button — an empty photo slot looks clickable, so where
+   * it is (the sell flow), it should be. Left out everywhere else and the slot
+   * stays inert.
+   */
+  onPhotoClick?: () => void;
 }
 
 export function VehicleCard({
@@ -38,6 +44,7 @@ export function VehicleCard({
   href,
   compact = false,
   className,
+  onPhotoClick,
 }: VehicleCardProps) {
   const title = [vehicle.year, vehicle.make, vehicle.model, vehicle.trim]
     .filter(Boolean)
@@ -105,6 +112,15 @@ export function VehicleCard({
               alt={title}
               className="size-full object-cover"
             />
+          ) : onPhotoClick ? (
+            <button
+              type="button"
+              onClick={onPhotoClick}
+              className="flex size-full min-h-32 flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <ImagePlus className="size-7" aria-hidden="true" />
+              <span className="text-xs font-medium">Add photos</span>
+            </button>
           ) : (
             <div className="flex size-full min-h-32 flex-col items-center justify-center gap-1 text-muted-foreground">
               <Car className="size-7" aria-hidden="true" />
