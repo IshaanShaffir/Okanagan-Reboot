@@ -11,6 +11,7 @@ import L from "leaflet";
 import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import type { LatLng } from "@/lib/geo/distance";
+import { MapZoom } from "@/components/map-zoom";
 import { mapBounds, OKANAGAN_CENTER, type MapPin } from "@/lib/search/map";
 import { MAP_ACCENT, SATELLITE_LAYERS } from "@/lib/search/map-tiles";
 
@@ -127,6 +128,7 @@ export default function ResultsMap({ pins, origin, radiusKm, highlightedId, onPi
       center={[center.lat, center.lng]}
       zoom={10}
       scrollWheelZoom={false}
+      zoomControl={false}
       className="map-satellite size-full"
       aria-label="Map of search results"
     >
@@ -134,6 +136,7 @@ export default function ResultsMap({ pins, origin, radiusKm, highlightedId, onPi
         <TileLayer key={layer.url} url={layer.url} attribution={layer.attribution} opacity={layer.opacity} />
       ))}
       <FitBounds bounds={bounds} />
+      <MapZoom />
 
       {origin && (
         <>
@@ -147,7 +150,7 @@ export default function ResultsMap({ pins, origin, radiusKm, highlightedId, onPi
           <CircleMarker
             center={[origin.lat, origin.lng]}
             radius={7}
-            pathOptions={{ color: "#12160f", weight: 2, fillColor: MAP_ACCENT, fillOpacity: 1 }}
+            pathOptions={{ color: "#2a170c", weight: 2, fillColor: MAP_ACCENT, fillOpacity: 1 }}
           >
             <Tooltip direction="top" offset={[0, -6]}>
               {radiusKm ? `${origin.name} · within ${radiusKm} km` : origin.name}

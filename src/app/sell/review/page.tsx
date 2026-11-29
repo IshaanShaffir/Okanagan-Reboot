@@ -43,7 +43,7 @@ async function ReviewContent({
         console.error("Failed to load vehicle", error);
 
         return (
-            <div className="mx-auto max-w-xl px-4 py-16 text-center">
+            <div className="mx-auto w-full max-w-xl px-4 py-16 text-center">
                 <p role="alert" className="text-destructive">
                     Couldn&apos;t load your vehicle. Refresh the page to try again.
                 </p>

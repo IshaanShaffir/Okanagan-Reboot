@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFitmentStatus, normalizeMake, type ListingFit } from "./fitment";
+import { getFitmentStatus, makeLikePattern, normalizeMake, type ListingFit } from "./fitment";
 
 const civic: ListingFit = { fitMake: "HONDA", fitModel: "Civic", fitYearMin: 2012, fitYearMax: 2015 };
 const civic2014 = { year: 2014, make: "Honda", model: "Civic" };
@@ -62,5 +62,20 @@ describe("getFitmentStatus", () => {
 
     const plain3: ListingFit = { ...mazda3, fitModel: "3" };
     expect(getFitmentStatus(plain3, { year: 2016, make: "Mazda", model: "Mazda3" })).toBe("likely_compatible");
+  });
+});
+
+describe("makeLikePattern", () => {
+  it("loosely matches the stored make, aliases included", () => {
+    const matches = (make: string, stored: string) =>
+      new RegExp(`^${makeLikePattern(make).replaceAll("%", ".*")}$`, "i").test(stored);
+    expect(matches("Honda", "HONDA")).toBe(true);
+    expect(matches("chevy", "CHEVROLET")).toBe(true);
+    expect(matches("Mercedes", "MERCEDES-BENZ")).toBe(true);
+    expect(matches("Honda", "TOYOTA")).toBe(false);
+  });
+
+  it("gives no year a 'check fitment' instead of hiding the listing", () => {
+    expect(getFitmentStatus(civic, { year: null, make: "Honda", model: "Civic" })).toBe("check_fitment");
   });
 });

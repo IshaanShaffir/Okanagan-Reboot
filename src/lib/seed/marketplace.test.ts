@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PART_CATEGORIES } from "../parts/categories";
-import { applicableCategories, generateMarketplace, type CityCoordinates } from "./marketplace";
+import { generateMarketplace, type CityCoordinates } from "./marketplace";
+import { SEED_PHOTOS } from "./photos";
 
 const cities: CityCoordinates = {
   Kelowna: { lat: 49.888, lng: -119.496 },
@@ -19,16 +20,22 @@ describe("generateMarketplace", () => {
     expect(generateMarketplace(cities)).toEqual(marketplace);
   });
 
-  it("matches the #37 size targets", () => {
+  it("is a small, curated marketplace", () => {
     expect(marketplace.sellers).toHaveLength(6);
     expect(marketplace.sellers.filter((s) => s.isBusiness).length).toBeGreaterThanOrEqual(2);
     expect(marketplace.sellers.filter((s) => !s.isBusiness).length).toBeGreaterThanOrEqual(2);
-    // #37 asked for 15–20 vehicles; extra donors for popular models make searches return
-    // several results, which matters more for the demo than the exact count.
-    expect(marketplace.vehicles.length).toBeGreaterThanOrEqual(15);
-    expect(marketplace.vehicles.length).toBeLessThanOrEqual(30);
-    expect(listings.length).toBeGreaterThanOrEqual(400);
-    expect(listings.length).toBeLessThanOrEqual(700);
+    expect(marketplace.vehicles.length).toBeGreaterThanOrEqual(10);
+    expect(listings.length).toBeGreaterThanOrEqual(40);
+    expect(listings.length).toBeLessThanOrEqual(70);
+  });
+
+  it("gives every vehicle a photo, and only uses photos from the manifest", () => {
+    for (const vehicle of marketplace.vehicles) expect(SEED_PHOTOS[vehicle.photo]).toBeDefined();
+    for (const listing of listings) if (listing.photo) expect(SEED_PHOTOS[listing.photo]).toBeDefined();
+  });
+
+  it("writes a real description for every listing", () => {
+    for (const listing of listings) expect(listing.description.length).toBeGreaterThan(40);
   });
 
   it("has several listings for each example search on /search", () => {
@@ -69,10 +76,10 @@ describe("generateMarketplace", () => {
     }
   });
 
-  it("never lists the same category twice for one vehicle", () => {
+  it("never lists the same part twice for one vehicle", () => {
     for (const vehicle of marketplace.vehicles) {
-      const categories = vehicle.listings.map((l) => l.category);
-      expect(new Set(categories).size).toBe(categories.length);
+      const titles = vehicle.listings.map((l) => l.title);
+      expect(new Set(titles).size).toBe(titles.length);
     }
   });
 
@@ -130,29 +137,5 @@ describe("generateMarketplace", () => {
 
   it("throws a clear error when a city is missing", () => {
     expect(() => generateMarketplace({})).toThrow(/City "Kelowna" not found/);
-  });
-});
-
-describe("applicableCategories", () => {
-  it("leaves combustion parts off an EV", () => {
-    const ev = applicableCategories({ kind: "sedan", ev: true });
-    expect(ev).not.toContain("Engine");
-    expect(ev).not.toContain("Alternator");
-    expect(ev).toContain("Headlight");
-  });
-
-  it("matches body style and drivetrain", () => {
-    const sedan = applicableCategories({ kind: "sedan" });
-    expect(sedan).toContain("Trunk Lid");
-    expect(sedan).not.toContain("Tailgate");
-    expect(sedan).not.toContain("Clutch");
-    expect(sedan).not.toContain("Turbocharger");
-
-    const truck = applicableCategories({ kind: "truck", turbo: true, manual: true });
-    expect(truck).toContain("Tailgate");
-    expect(truck).toContain("Differential");
-    expect(truck).toContain("Turbocharger");
-    expect(truck).toContain("Clutch");
-    expect(truck).not.toContain("Trunk Lid");
   });
 });

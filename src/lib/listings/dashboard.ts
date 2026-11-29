@@ -16,6 +16,8 @@ export interface DashboardListing {
   condition: ListingCondition;
   status: ListingStatus;
   aiSuggested: boolean;
+  /** Photo of the part itself (listings.image_url). */
+  imageUrl?: string | null;
   /** The category's average weight, for the kg-saved stat; null when unknown. */
   weightKg: number | null;
 }

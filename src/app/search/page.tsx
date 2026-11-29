@@ -8,7 +8,9 @@ import { SearchForm } from "@/components/search-form";
 import { loadSearchCities } from "@/lib/search/cities";
 import { SEARCH_EXAMPLES, exampleHref, exampleLabel } from "@/lib/search/examples";
 import {
+    countCategories,
     parseSearchParams,
+    vehicleLabel as formatVehicle,
     resolveOriginCity,
     searchListings,
     type CityRow,
@@ -16,6 +18,7 @@ import {
     type SearchCriteria,
 } from "@/lib/search/search";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata = {
     title: "Find parts · PartCycle",
@@ -28,15 +31,11 @@ export default function SearchPage({
 }) {
     return (
         <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:py-14">
-            <div className="mb-6 space-y-2">
-                <h1 className="font-heading text-2xl font-bold sm:text-3xl">
-                    Find parts
-                </h1>
-                <p className="text-muted-foreground">
-                    Search used parts that fit your vehicle, from yards and
-                    private sellers across the Okanagan.
-                </p>
-            </div>
+            <PageHeader
+                eyebrow="Marketplace"
+                title="Find parts"
+                description="Search used parts that fit your vehicle, from yards and private sellers across the Okanagan."
+            />
 
             {/* searchParams is request data, so with cacheComponents it must be read inside Suspense. */}
             <Suspense fallback={<FormSkeleton />}>
@@ -136,7 +135,26 @@ async function SearchResults({
     }
 
     const { match, results } = outcome;
-    const vehicleLabel = `${criteria.year} ${criteria.make} ${criteria.model}`;
+    const vehicleLabel = formatVehicle(criteria);
+    const browsing = !criteria.part;
+    const categories = browsing ? countCategories(results) : [];
+    // Links to the same search narrowed to one part (or widened back to all parts).
+    const searchHref = (part: string) => {
+        const params = new URLSearchParams();
+        for (const [key, value] of Object.entries({
+            year: criteria.year ? String(criteria.year) : "",
+            make: criteria.make,
+            model: criteria.model,
+            part,
+            city: origin?.name ?? "",
+            radius: criteria.radius ? String(criteria.radius) : "",
+            condition: criteria.condition ?? "",
+        })) {
+            if (value) params.set(key, value);
+        }
+        if (!origin) params.set("city", "");
+        return `/search?${params}`;
+    };
     const likelyCount = results.filter(
         (r) => r.fitment === "likely_compatible",
     ).length;
@@ -145,11 +163,12 @@ async function SearchResults({
         <section aria-label="Search results" className="space-y-4">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
                 <h2 className="font-heading text-lg font-semibold">
+                    {browsing ? "All " : ""}
                     {results.length}{" "}
                     {results.length === 1 ? "part" : "parts"} for a{" "}
                     {vehicleLabel}
 
-                    {results.length > 0 && (
+                    {results.length > 0 && criteria.year !== null && (
                         <span className="ml-2 text-sm font-normal text-muted-foreground">
                             {likelyCount} likely compatible
                         </span>
@@ -171,7 +190,26 @@ async function SearchResults({
                 </p>
             </div>
 
-            <p className="text-sm text-muted-foreground">
+            {browsing ? (
+                categories.length > 0 && (
+                    <nav aria-label="Filter by part" className="flex flex-wrap gap-2">
+                        <span className="inline-flex h-8 items-center border border-primary bg-primary px-3 font-mono text-[11px] tracking-[0.08em] text-primary-foreground uppercase">
+                            All · {results.length}
+                        </span>
+                        {categories.map((category) => (
+                            <Link
+                                key={category.name}
+                                href={searchHref(category.name)}
+                                className="sweep inline-flex h-8 items-center gap-1.5 border border-foreground/15 px-3 font-mono text-[11px] tracking-[0.08em] uppercase"
+                            >
+                                {category.name}
+                                <span className="opacity-60">{category.count}</span>
+                            </Link>
+                        ))}
+                    </nav>
+                )
+            ) : (
+                <p className="text-sm text-muted-foreground">
                 {match ? (
                     <>
                         Showing{" "}
@@ -195,7 +233,24 @@ async function SearchResults({
                         or &ldquo;alternator&rdquo;.
                     </>
                 )}
-            </p>
+                </p>
+            )}
+
+            {criteria.year === null && results.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                    Add your year to see which parts are likely compatible.
+                </p>
+            )}
+
+            {!browsing && (
+                <Link
+                    href={searchHref("")}
+                    className="group inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.1em] text-primary uppercase"
+                >
+                    Browse every part for a {vehicleLabel}
+                    <span className="transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+                </Link>
+            )}
 
             {results.some((r) => r.listing.aiSuggested) && (
                 <AiNoticeBanner
@@ -212,7 +267,7 @@ async function SearchResults({
                     />
 
                     <p className="font-medium">
-                        No matching listings for a {vehicleLabel}
+                        No {browsing ? "parts listed" : "matching listings"} for a {vehicleLabel}
                     </p>
 
                     <p className="max-w-md text-sm text-muted-foreground">
@@ -240,16 +295,23 @@ function StartPrompt() {
     return (
         <div className="rounded-xl border border-dashed p-8 text-center">
             <p className="font-medium">
-                Enter your vehicle and the part you need
+                Enter your vehicle, and the part you need
             </p>
 
             <p className="mt-1 text-sm text-muted-foreground">
-                We&apos;ll show listings that likely fit, and flag the ones
-                worth double-checking.
+                Leave the part blank to browse everything listed for your
+                vehicle.
             </p>
 
             <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
                 <span className="text-muted-foreground">Try:</span>
+
+                <Link
+                    href="/search?make=Honda&model=Civic"
+                    className="rounded-full border border-primary/40 px-3 py-0.5 text-primary transition-colors hover:border-primary"
+                >
+                    All Honda Civic parts
+                </Link>
 
                 {SEARCH_EXAMPLES.map((example) => (
                     <Link

@@ -13,11 +13,11 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
   }, [error]);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 py-20 text-center">
+    <div className="mx-auto flex w-full max-w-md flex-1 animate-fade-up flex-col items-center justify-center gap-4 px-4 py-24 text-center">
       <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
         <AlertTriangle className="size-6" aria-hidden="true" />
       </div>
-      <h1 className="font-heading text-2xl font-bold">Something went wrong</h1>
+      <h1 className="font-heading tracking-tight text-2xl font-semibold">Something went wrong</h1>
       <p className="text-muted-foreground">
         That&apos;s on us, not you. Try again, and if it keeps happening, head back home.
       </p>

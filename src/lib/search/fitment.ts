@@ -1,7 +1,8 @@
 import type { FitmentStatus } from "@/components/fitment-badge";
 
 export interface SearchVehicle {
-  year: number;
+  /** Null when the buyer is browsing a make and model without giving a year. */
+  year: number | null;
   make: string;
   model: string;
 }
@@ -48,8 +49,8 @@ function modelsMatch(listingModel: string, vehicle: SearchVehicle): boolean {
  * How well a listing fits the buyer's vehicle, or null if it shouldn't be shown at all.
  *
  *   likely_compatible  make + model match and the year is inside the fit range
- *   check_fitment      make + model match, but the fit years are unknown, or the year is
- *                      within NEAR_MISS_YEARS of the range
+ *   check_fitment      make + model match, but the fit years are unknown, the buyer gave
+ *                      no year, or the year is within NEAR_MISS_YEARS of the range
  */
 export function getFitmentStatus(
   listing: ListingFit,
@@ -60,7 +61,8 @@ export function getFitmentStatus(
   if (!modelsMatch(listing.fitModel, vehicle)) return null;
 
   const { fitYearMin: min, fitYearMax: max } = listing;
-  if (min === null && max === null) return "check_fitment";
+  // Without a year nothing can be called compatible, but the part may still fit.
+  if (vehicle.year === null || (min === null && max === null)) return "check_fitment";
 
   const lower = min ?? -Infinity;
   const upper = max ?? Infinity;
@@ -69,4 +71,13 @@ export function getFitmentStatus(
     return "check_fitment";
   }
   return null;
+}
+
+/**
+ * A loose SQL ILIKE pattern for a make: its normalized letters with wildcards between
+ * them, so "mercedes" finds "MERCEDES-BENZ" and "chevy" finds "CHEVROLET". It can match
+ * more than it should; getFitmentStatus does the exact check afterwards.
+ */
+export function makeLikePattern(make: string): string {
+  return `%${normalizeMake(make).split("").join("%")}%`;
 }

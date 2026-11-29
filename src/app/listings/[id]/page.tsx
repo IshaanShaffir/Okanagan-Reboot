@@ -18,6 +18,7 @@ import {
   type DonorVehicle,
 } from "@/lib/listings/detail";
 import { formatKg, hasImpact, toWeightKg } from "@/lib/impact/impact";
+import { displayMake } from "@/lib/landing/landing";
 import { AiNoticeBanner } from "@/components/ai-notice-banner";
 import { ConditionBadge } from "@/components/condition-badge";
 import { MessageSellerButton } from "@/components/message-seller-button";
@@ -123,6 +124,14 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
   const fitYears = formatYearRange(listing.fit_year_min, listing.fit_year_max);
   const fitVehicle = [listing.fit_make, listing.fit_model].filter(Boolean).join(" ");
   const donorTitle = vehicle ? describeVehicle(vehicle) : null;
+  // "Browse every part for this make and model": the search without a part or year.
+  const browseAll =
+    listing.fit_make && listing.fit_model
+      ? {
+          label: `${displayMake(listing.fit_make)} ${listing.fit_model}`,
+          href: `/search?${new URLSearchParams({ make: listing.fit_make, model: listing.fit_model })}`,
+        }
+      : null;
   const vehiclePhotos = vehicle?.photo_urls ?? [];
   const heroPhoto = listing.image_url ?? vehiclePhotos[0] ?? null;
   const weightKg = toWeightKg(listing.category?.avg_weight_kg);
@@ -136,7 +145,7 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="space-y-6">
+      <div className="animate-fade-up space-y-6">
         <div className="space-y-2">
           <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border bg-muted">
             {heroPhoto ? (
@@ -184,6 +193,21 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
           </section>
         )}
 
+        {browseAll && (
+          <Link
+            href={browseAll.href}
+            className="sweep group flex items-center justify-between gap-4 border border-foreground/10 px-4 py-4"
+          >
+            <span>
+              <span className="block font-mono text-[11px] tracking-[0.1em] text-muted-foreground uppercase group-hover:text-current">
+                Same vehicle
+              </span>
+              <span className="mt-1 block font-medium">Browse every part for a {browseAll.label}</span>
+            </span>
+            <span className="text-xl transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+          </Link>
+        )}
+
         <section className="space-y-3">
           <h2 className="font-heading text-lg font-semibold">Removed from</h2>
           {vehicle && donorTitle ? (
@@ -209,7 +233,7 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
         </section>
       </div>
 
-      <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+      <aside className="animate-fade-up space-y-4 [animation-delay:80ms] lg:sticky lg:top-24 lg:self-start">
         <Card>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -221,8 +245,8 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
                   </Badge>
                 )}
               </div>
-              <h1 className="font-heading text-2xl font-bold leading-tight">{listing.title}</h1>
-              <p className="font-heading text-3xl font-bold text-primary">
+              <h1 className="font-heading tracking-tight text-2xl font-semibold leading-tight">{listing.title}</h1>
+              <p className="font-heading tracking-tight text-3xl font-semibold text-primary">
                 {formatPriceCents(listing.price_cents)}
               </p>
             </div>
@@ -311,7 +335,7 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
 
         <Card>
           <CardContent className="space-y-3">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Seller</p>
+            <p className="eyebrow text-muted-foreground">Seller</p>
             <div className="flex items-center gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 {seller?.is_business ? (
@@ -374,9 +398,9 @@ export default function ListingPage(props: PageProps<"/listings/[id]">) {
     <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-10">
       <Link
         href="/search"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="group mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="size-4" aria-hidden="true" />
+        <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
         Back to search
       </Link>
       <Suspense fallback={<ListingSkeleton />}>

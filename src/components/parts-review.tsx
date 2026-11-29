@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Loader2, Plus, Search } from "lucide-react";
+import { ArrowRight, Camera, Check, Loader2, Plus, Search } from "lucide-react";
 import { AiNoticeBanner } from "@/components/ai-notice-banner";
 import { PartIcon } from "@/components/landing/part-icon";
 import { Button } from "@/components/ui/button";
@@ -475,7 +475,7 @@ function PublishBar({
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-foreground/10 bg-background/85 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md">
             <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
                 <div className="min-w-0 flex-1">
-                    <p className="font-heading text-lg font-bold">
+                    <p className="font-heading tracking-tight text-lg font-semibold">
                         {count} {count === 1 ? "part" : "parts"}
                         <span className="text-muted-foreground"> · </span>
                         <span className="text-primary">{cad(total)}</span>
@@ -539,10 +539,21 @@ function PublishedScreen({ vehicleName, listings }: { vehicleName: string; listi
                 ))}
             </ul>
 
+            <div className="mt-6 flex items-start gap-3 rounded-md border border-primary/20 bg-primary/[0.04] p-4 text-sm">
+                <Camera className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <p>
+                    <span className="font-semibold">Add a photo of each part.</span>{" "}
+                    <span className="text-muted-foreground">
+                        Buyers want to see the actual part. In your garage, tap a part&apos;s photo slot to
+                        upload one.
+                    </span>
+                </p>
+            </div>
+
             <div className="mt-8 flex flex-wrap gap-3">
                 <Button asChild size="lg" className="h-11 rounded-full px-6 font-semibold">
                     <Link href="/dashboard">
-                        Go to your garage <ArrowRight aria-hidden="true" />
+                        Add part photos <ArrowRight aria-hidden="true" />
                     </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="h-11 rounded-full border-foreground/30 px-6 font-semibold">

@@ -30,11 +30,11 @@ export function SignOutButton() {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="sm"
       onClick={handleSignOut}
       disabled={loading}
-      className="gap-1.5"
+      className="gap-1.5 text-muted-foreground hover:text-foreground"
     >
       <LogOut className="size-3.5" aria-hidden="true" />
       <span>{loading ? "Signing out..." : "Sign out"}</span>

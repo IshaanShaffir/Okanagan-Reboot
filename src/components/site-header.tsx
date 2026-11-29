@@ -20,9 +20,9 @@ const navLinks = [
 ];
 
 const desktopLinkClass =
-  "whitespace-nowrap rounded-md px-1 py-1 text-foreground/80 transition-colors hover:text-primary";
+  "relative inline-flex items-center whitespace-nowrap px-3 py-1.5 font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase transition-colors duration-200 after:absolute after:inset-x-3 after:-bottom-px after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:text-foreground hover:after:scale-x-100";
 const mobileLinkClass =
-  "flex min-h-12 items-center rounded-md px-3 text-base text-foreground transition-colors hover:bg-muted";
+  "flex min-h-12 items-center rounded-lg px-3 text-base font-medium text-foreground transition-colors hover:bg-foreground/[0.05]";
 
 // Unread messages for the signed-in user (#33). The desktop badge, the phone menu
 // badge and the menu-button dot all read this; cache() makes it one query per render.
@@ -45,7 +45,7 @@ async function InboxUnreadBadge() {
   if (!label) return null;
   return (
     <span
-      className="ml-1 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+      className="ml-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] font-semibold text-primary-foreground"
       aria-label={`${count} unread`}
     >
       {label}
@@ -95,9 +95,11 @@ async function HeaderAuth({ layout }: { layout: "desktop" | "mobile" }) {
           href="/profile"
           title="Edit profile"
           aria-label={`Edit profile (${displayLabel})`}
-          className="inline-flex max-w-44 items-center gap-1.5 truncate rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
+          className="inline-flex h-8 max-w-44 items-center gap-2 truncate border border-foreground/10 bg-foreground/[0.03] pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:border-foreground/20 hover:bg-foreground/[0.06]"
         >
-          <User className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="flex size-6 shrink-0 items-center justify-center bg-primary text-[11px] font-semibold text-primary-foreground uppercase">
+            {displayLabel.charAt(0)}
+          </span>
           <span className="truncate">{displayLabel}</span>
         </Link>
         <SignOutButton />
@@ -106,17 +108,12 @@ async function HeaderAuth({ layout }: { layout: "desktop" | "mobile" }) {
   }
 
   return (
-    <div className={cn("flex items-center gap-2", mobile && "border-t px-3 pt-3")}>
+    <div className={cn("flex items-center gap-1.5", mobile && "border-t px-3 pt-3")}>
       <Button asChild variant={mobile ? "outline" : "ghost"} size={mobile ? "lg" : "sm"} className={cn(mobile && "h-11 flex-1")}>
-        <Link href="/signup">Sign up</Link>
-      </Button>
-      <Button
-        asChild
-        variant="outline"
-        size={mobile ? "lg" : "sm"}
-        className={cn("rounded-lg border-foreground/30 bg-transparent px-3.5", mobile ? "h-11 flex-1" : "h-8")}
-      >
         <Link href="/login">Sign in</Link>
+      </Button>
+      <Button asChild size={mobile ? "lg" : "sm"} className={cn(mobile && "h-11 flex-1")}>
+        <Link href="/signup">Get started</Link>
       </Button>
     </div>
   );
@@ -125,7 +122,7 @@ async function HeaderAuth({ layout }: { layout: "desktop" | "mobile" }) {
 function HeaderAuthFallback() {
   return (
     <div className="flex items-center gap-2">
-      <Button asChild variant="outline" size="sm" className="h-8 rounded-lg border-foreground/30 bg-transparent px-3.5">
+      <Button asChild variant="ghost" size="sm">
         <Link href="/login">Sign in</Link>
       </Button>
     </div>
@@ -147,27 +144,30 @@ function NavLink({ href, label, className }: { href: string; label: string; clas
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn("group inline-flex items-center gap-2", className)}>
-      <RefreshCcw
-        className="size-7 text-primary transition-transform duration-500 group-hover:-rotate-180"
-        strokeWidth={2.5}
-        aria-hidden="true"
-      />
-      <span className="font-heading text-xl font-bold tracking-tight text-foreground">PartCycle</span>
+    <Link href="/" className={cn("group inline-flex items-center gap-2.5", className)}>
+      <span className="flex size-7 items-center justify-center bg-primary text-primary-foreground">
+        <RefreshCcw
+          className="size-4 transition-transform duration-700 ease-out group-hover:-rotate-180"
+          strokeWidth={2.5}
+          aria-hidden="true"
+        />
+      </span>
+      <span className="font-heading text-[17px] font-semibold tracking-tight text-foreground">PartCycle</span>
     </Link>
   );
 }
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-foreground/10 bg-background/75 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 border-b border-foreground/[0.06] bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
         <Logo />
 
-        <nav aria-label="Main" className="hidden items-center gap-5 text-sm lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-0.5 text-sm lg:flex">
           {navLinks.map((link) => (
             <NavLink key={link.href} {...link} className={desktopLinkClass} />
           ))}
+          <span className="mx-3 h-5 w-px bg-foreground/15" aria-hidden="true" />
           <Suspense fallback={<HeaderAuthFallback />}>
             <HeaderAuth layout="desktop" />
           </Suspense>

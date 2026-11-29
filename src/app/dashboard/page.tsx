@@ -13,6 +13,7 @@ import { toWeightKg } from "@/lib/impact/impact";
 import { SellerDashboard } from "@/components/seller-dashboard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata = {
   title: "Your garage · PartCycle",
@@ -39,7 +40,7 @@ async function DashboardContent() {
         .order("created_at", { ascending: false }),
       supabase
         .from("listings")
-        .select("id, vehicle_id, title, description, price_cents, condition, status, ai_suggested, category:part_categories(avg_weight_kg)")
+        .select("id, vehicle_id, title, description, price_cents, condition, status, ai_suggested, image_url, category:part_categories(avg_weight_kg)")
         .eq("seller_id", user.id)
         .order("title"),
       supabase.from("cities").select("id, name"),
@@ -96,6 +97,7 @@ async function DashboardContent() {
     condition: listing.condition,
     status: listing.status,
     aiSuggested: listing.ai_suggested,
+    imageUrl: listing.image_url,
     // A to-one embed, but supabase-js can't tell without generated DB types and types it as an array.
     weightKg: toWeightKg(
       (listing.category as unknown as { avg_weight_kg: number | string | null } | null)?.avg_weight_kg
@@ -104,6 +106,7 @@ async function DashboardContent() {
 
   return (
     <SellerDashboard
+      sellerId={user.id}
       groups={groupListingsByVehicle(dashboardVehicles, dashboardListings)}
     />
   );
@@ -122,15 +125,16 @@ function DashboardSkeleton() {
 export default function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:py-14">
-      <div className="mb-8 space-y-2">
-        <h1 className="font-heading text-2xl font-bold sm:text-3xl">
-          Your garage
-        </h1>
-        <p className="text-muted-foreground">
-          Everything you&apos;ve listed, grouped by vehicle. Edit a price, mark a
-          part sold, or take one off the market.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Dashboard"
+        title="Your garage"
+        description={<>Everything you&apos;ve listed, grouped by vehicle. Edit a price, mark a part sold, or take one off the market.</>}
+        actions={
+          <Button asChild>
+            <Link href="/sell">Add a vehicle</Link>
+          </Button>
+        }
+      />
 
       <Suspense fallback={<DashboardSkeleton />}>
         <DashboardContent />

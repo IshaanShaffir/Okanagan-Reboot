@@ -9,6 +9,7 @@ function result(id: string, price: number, point: SearchResult["point"], distanc
     listing: { id, title: `Part ${id}`, price, condition: "used_good", cityName: "Kelowna", distanceKm },
     fitment: id === "a" ? "likely_compatible" : "check_fitment",
     point,
+    categoryName: null,
   };
 }
 

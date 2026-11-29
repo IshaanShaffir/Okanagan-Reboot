@@ -1,12 +1,15 @@
-// Seed marketplace data (#37): invented sellers, vehicles and listings so search (#27) and
-// the map (#29) have something believable to show.
+// Seed marketplace data (#37): a small, hand-written set of sellers, donor vehicles and
+// listings so search (#27), the map (#29) and listing pages (#30) have something
+// believable to show, with real photos (see ./photos.ts).
 //
-// Pure and deterministic: no DB calls, and a seeded PRNG, so every run produces the same
-// data and `scripts/seed-marketplace.ts` can wipe and re-insert it safely. Only type
-// imports here — the script runs this file directly under Node's TypeScript stripping,
-// which can't resolve extensionless relative imports or the `@/` alias.
+// Pure and deterministic: no DB calls, and a seeded PRNG for the few generated values
+// (VINs, private sellers' map offsets), so every run produces the same data and
+// `scripts/seed-marketplace.mts` can wipe and re-insert it safely. Only type imports and
+// explicit `.ts` paths here: the script runs this file directly under Node's TypeScript
+// stripping, which can't resolve extensionless relative imports or the `@/` alias.
 
 import type { PartCategory } from "../parts/categories";
+import type { SeedPhotoKey } from "./photos";
 
 export type SeedCondition = "new" | "used_good" | "used_fair" | "for_parts";
 export type SeedStatus = "published" | "sold";
@@ -35,6 +38,8 @@ export interface SeedListing {
   lng: number;
   status: SeedStatus;
   aiSuggested: boolean;
+  /** A real photo of this part type, or null to show the donor car. */
+  photo: SeedPhotoKey | null;
 }
 
 export interface SeedVehicle {
@@ -49,6 +54,7 @@ export interface SeedVehicle {
   body: string;
   odometerKm: number;
   cityName: string;
+  photo: SeedPhotoKey;
   listings: SeedListing[];
 }
 
@@ -78,7 +84,19 @@ const SELLERS: Omit<SeedSeller, "email">[] = [
   { slug: "dave-t", displayName: "Dave T.", isBusiness: false, businessName: null, cityName: "Peachland" },
 ];
 
-type BodyKind = "sedan" | "hatch" | "suv" | "truck" | "van";
+interface CatalogListing {
+  category: PartCategory;
+  /** "Driver side", "Set of 4"…; appended to the title after a dash. */
+  qualifier?: string;
+  condition: SeedCondition;
+  price: number;
+  /** What the seller would actually say about this part. */
+  notes: string;
+  /** Overrides the donor's generation; null/null means fitment unknown. */
+  fit?: [number | null, number | null];
+  sold?: boolean;
+  ai?: boolean;
+}
 
 interface CatalogVehicle {
   sellerSlug: string;
@@ -92,157 +110,175 @@ interface CatalogVehicle {
   engine: string;
   transmission: string;
   body: string;
-  kind: BodyKind;
+  odometerKm: number;
+  /** Model years this donor's parts usually fit. */
   generation: [number, number];
-  ev?: boolean;
-  turbo?: boolean;
-  manual?: boolean;
-  // Always listed, so the example searches on /search (#27) never come back empty.
-  mustInclude?: PartCategory[];
+  photo: SeedPhotoKey;
+  listings: CatalogListing[];
 }
 
-// The first three match the demo VINs in supabase/seed.sql (#26). Popular models get
-// extra donors (some from the next generation, which search shows as "Check fitment"),
-// so a typical search returns several listings instead of one.
+// The first few cover the example searches on /search (src/lib/search/examples.ts):
+// two donors each for the 2015 Civic headlight, 2011 F-150 tailgate and 2018 Model 3
+// side mirror, so each example returns more than one result.
 const VEHICLES: CatalogVehicle[] = [
-  { sellerSlug: "okanagan-auto-recyclers", year: 2015, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "LX", engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2012, 2015], mustInclude: ["Headlight"] },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2011, make: "FORD", displayMake: "Ford", model: "F-150", trim: "XLT", engine: "3.5L V6 EcoBoost", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2009, 2014], turbo: true, mustInclude: ["Tailgate"] },
-  { sellerSlug: "valley-pick-n-pull", year: 2018, make: "TESLA", displayMake: "Tesla", model: "Model 3", trim: "Long Range", engine: "Dual motor electric", transmission: "Single-speed", body: "Sedan", kind: "sedan", generation: [2017, 2023], ev: true, mustInclude: ["Side Mirror"] },
-  { sellerSlug: "valley-pick-n-pull", year: 2013, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "EX", engine: "1.8L 4-cyl", transmission: "5-speed automatic", body: "Sedan", kind: "sedan", generation: [2012, 2015], mustInclude: ["Headlight"] },
-  { sellerSlug: "south-okanagan-salvage", year: 2017, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "LX", engine: "2.0L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2016, 2021] },
-  { sellerSlug: "south-okanagan-salvage", year: 2013, make: "FORD", displayMake: "Ford", model: "F-150", trim: "XLT", engine: "5.0L V8", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2009, 2014], mustInclude: ["Tailgate"] },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2016, make: "FORD", displayMake: "Ford", model: "F-150", trim: "Lariat", engine: "2.7L V6 EcoBoost", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2015, 2020], turbo: true },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2020, make: "TESLA", displayMake: "Tesla", model: "Model 3", trim: "Standard Range Plus", engine: "Single motor electric", transmission: "Single-speed", body: "Sedan", kind: "sedan", generation: [2017, 2023], ev: true, mustInclude: ["Side Mirror"] },
-  { sellerSlug: "south-okanagan-salvage", year: 2016, make: "TOYOTA", displayMake: "Toyota", model: "RAV4", trim: "XLE", engine: "2.5L 4-cyl", transmission: "6-speed automatic", body: "SUV", kind: "suv", generation: [2013, 2018] },
-  { sellerSlug: "valley-pick-n-pull", year: 2017, make: "CHEVROLET", displayMake: "Chevrolet", model: "Silverado", trim: "1500 LT", engine: "5.3L V8", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2014, 2018] },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2015, make: "TOYOTA", displayMake: "Toyota", model: "Corolla", trim: "S", engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2014, 2019] },
-  { sellerSlug: "valley-pick-n-pull", year: 2011, make: "HONDA", displayMake: "Honda", model: "CR-V", trim: "LX", engine: "2.4L 4-cyl", transmission: "5-speed automatic", body: "SUV", kind: "suv", generation: [2007, 2011] },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2014, make: "TOYOTA", displayMake: "Toyota", model: "Tacoma", trim: "SR5", engine: "4.0L V6", transmission: "5-speed automatic", body: "Pickup", kind: "truck", generation: [2005, 2015] },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2014, make: "CHEVROLET", displayMake: "Chevrolet", model: "Silverado", trim: "1500 LT", engine: "5.3L V8", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2014, 2018] },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2017, make: "TOYOTA", displayMake: "Toyota", model: "Corolla", trim: "LE", engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2014, 2019] },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2013, make: "SUBARU", displayMake: "Subaru", model: "Outback", trim: "2.5i", engine: "2.5L flat-4", transmission: "CVT", body: "Wagon", kind: "suv", generation: [2010, 2014] },
-  { sellerSlug: "valley-pick-n-pull", year: 2016, make: "RAM", displayMake: "Ram", model: "1500", trim: "SLT", engine: "5.7L V8 HEMI", transmission: "8-speed automatic", body: "Pickup", kind: "truck", generation: [2009, 2018] },
-  { sellerSlug: "valley-pick-n-pull", year: 2013, make: "TOYOTA", displayMake: "Toyota", model: "RAV4", trim: "LE", engine: "2.5L 4-cyl", transmission: "6-speed automatic", body: "SUV", kind: "suv", generation: [2013, 2018] },
-  { sellerSlug: "valley-pick-n-pull", year: 2013, make: "DODGE", displayMake: "Dodge", model: "Grand Caravan", trim: "SXT", engine: "3.6L V6", transmission: "6-speed automatic", body: "Minivan", kind: "van", generation: [2011, 2020] },
-  { sellerSlug: "south-okanagan-salvage", year: 2012, make: "TOYOTA", displayMake: "Toyota", model: "Tacoma", trim: "TRD Off-Road", engine: "4.0L V6", transmission: "6-speed manual", body: "Pickup", kind: "truck", generation: [2005, 2015], manual: true },
-  { sellerSlug: "south-okanagan-salvage", year: 2016, make: "HONDA", displayMake: "Honda", model: "Accord", trim: "EX", engine: "2.4L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2013, 2017] },
-  { sellerSlug: "south-okanagan-salvage", year: 2014, make: "GMC", displayMake: "GMC", model: "Sierra", trim: "1500 SLE", engine: "5.3L V8", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2014, 2018] },
-  { sellerSlug: "south-okanagan-salvage", year: 2013, make: "JEEP", displayMake: "Jeep", model: "Wrangler", trim: "Sahara", engine: "3.6L V6", transmission: "6-speed manual", body: "SUV", kind: "suv", generation: [2007, 2018], manual: true },
-  { sellerSlug: "mike-r", year: 2010, make: "HONDA", displayMake: "Honda", model: "CR-V", trim: "EX-L", engine: "2.4L 4-cyl", transmission: "5-speed automatic", body: "SUV", kind: "suv", generation: [2007, 2011] },
-  { sellerSlug: "mike-r", year: 2017, make: "FORD", displayMake: "Ford", model: "Escape", trim: "SE", engine: "1.5L EcoBoost", transmission: "6-speed automatic", body: "SUV", kind: "suv", generation: [2013, 2019], turbo: true },
-  { sellerSlug: "priya-s", year: 2016, make: "MAZDA", displayMake: "Mazda", model: "Mazda3", trim: "GS", engine: "2.0L 4-cyl", transmission: "6-speed manual", body: "Hatchback", kind: "hatch", generation: [2014, 2018], manual: true },
-  { sellerSlug: "priya-s", year: 2015, make: "HYUNDAI", displayMake: "Hyundai", model: "Elantra", trim: "GL", engine: "1.8L 4-cyl", transmission: "6-speed automatic", body: "Sedan", kind: "sedan", generation: [2011, 2016] },
-  { sellerSlug: "dave-t", year: 2015, make: "SUBARU", displayMake: "Subaru", model: "Forester", trim: "2.5i Touring", engine: "2.5L flat-4", transmission: "6-speed manual", body: "SUV", kind: "suv", generation: [2014, 2018], manual: true },
-  { sellerSlug: "dave-t", year: 2012, make: "VOLKSWAGEN", displayMake: "Volkswagen", model: "Golf", trim: "Comfortline", engine: "2.5L 5-cyl", transmission: "5-speed manual", body: "Hatchback", kind: "hatch", generation: [2010, 2014], manual: true },
+  {
+    sellerSlug: "okanagan-auto-recyclers", year: 2015, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "LX",
+    engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", odometerKm: 148_000, generation: [2012, 2015], photo: "civic-2015",
+    listings: [
+      { category: "Headlight", qualifier: "Driver side", condition: "used_good", price: 185, notes: "Clear lens, no haze or cracks. All mounting tabs intact, bulbs included." },
+      { category: "Headlight", qualifier: "Passenger side", condition: "used_fair", price: 140, notes: "Light hazing on the lens that polishes out. Tabs intact.", ai: true },
+      { category: "Alternator", condition: "used_good", price: 120, notes: "Bench tested at 14.2 V before removal. Pulley spins smooth and quiet.", ai: true },
+      { category: "Bumper Cover", qualifier: "Front", condition: "used_fair", price: 160, notes: "Taco Blue paint. Scuff on the lower lip, no cracks or broken clips." },
+      { category: "Side Mirror", qualifier: "Driver side", condition: "used_good", price: 90, notes: "Power mirror, glass and motor both work. Harness connector included." },
+    ],
+  },
+  {
+    sellerSlug: "valley-pick-n-pull", year: 2013, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "EX",
+    engine: "1.8L 4-cyl", transmission: "5-speed automatic", body: "Sedan", odometerKm: 172_400, generation: [2012, 2015], photo: "civic-2013",
+    listings: [
+      { category: "Headlight", qualifier: "Driver side", condition: "used_good", price: 165, notes: "Clean lens, adjusters work. One upper tab repaired with epoxy, holds solid.", ai: true },
+      { category: "Tail Light", qualifier: "Passenger side", condition: "used_good", price: 75, notes: "No cracks, seal is good, no moisture inside." },
+      { category: "Door", qualifier: "Front driver", condition: "used_fair", price: 220, notes: "Complete with glass, regulator and lock. Small dent below the handle.", sold: true },
+      { category: "Seat", qualifier: "Driver seat", condition: "used_good", price: 140, notes: "Grey cloth, no tears or stains. Manual adjust works.", ai: true },
+    ],
+  },
+  {
+    sellerSlug: "okanagan-auto-recyclers", year: 2011, make: "FORD", displayMake: "Ford", model: "F-150", trim: "XLT",
+    engine: "3.5L V6 EcoBoost", transmission: "6-speed automatic", body: "Pickup", odometerKm: 231_000, generation: [2009, 2014], photo: "f150-2011",
+    listings: [
+      { category: "Tailgate", condition: "used_good", price: 420, notes: "Silver, straight with no dents. Handle, latches and cables all work." },
+      { category: "Headlight", qualifier: "Driver side", condition: "used_good", price: 130, notes: "Chrome housing, clear lens. Bulbs not included.", ai: true },
+      { category: "Side Mirror", qualifier: "Passenger side", condition: "used_fair", price: 110, notes: "Power heated mirror with signal. Cap is scratched, everything works." },
+      { category: "Transmission", condition: "used_good", price: 1450, notes: "6R80, shifted clean before the truck was pulled. 90-day yard warranty." },
+      { category: "Turbocharger", qualifier: "Driver side", condition: "used_fair", price: 380, notes: "No shaft play, some oil seepage at the inlet. Priced to sell.", ai: true },
+      { category: "Alternator", condition: "used_good", price: 140, notes: "200 A unit, tested good. Comes with the bracket bolts.", ai: true },
+    ],
+  },
+  {
+    sellerSlug: "south-okanagan-salvage", year: 2013, make: "FORD", displayMake: "Ford", model: "F-150", trim: "XLT",
+    engine: "5.0L V8", transmission: "6-speed automatic", body: "Pickup", odometerKm: 198_500, generation: [2009, 2014], photo: "f150-2013",
+    listings: [
+      { category: "Tailgate", condition: "used_fair", price: 340, notes: "Dark blue. Bed-liner rub marks on the inside skin, opens and locks fine." },
+      { category: "Grille", condition: "used_good", price: 180, notes: "Chrome bar grille, no broken tabs. Minor rock chips." },
+      { category: "Battery", condition: "used_good", price: 90, notes: "Group 65, about eight months old. Holds charge, tested at 12.6 V." },
+      { category: "Wheel", qualifier: "Set of 4", condition: "used_good", price: 520, notes: "18\" factory alloys, 6x135. No curb rash, lug nuts included.", ai: true },
+    ],
+  },
+  {
+    sellerSlug: "valley-pick-n-pull", year: 2018, make: "TESLA", displayMake: "Tesla", model: "Model 3", trim: "Long Range",
+    engine: "Dual motor electric", transmission: "Single-speed", body: "Sedan", odometerKm: 96_000, generation: [2017, 2023], photo: "model3-2018",
+    listings: [
+      { category: "Side Mirror", qualifier: "Driver side", condition: "used_good", price: 240, notes: "Power fold, heated, camera intact. White cap, no scratches." },
+      { category: "Headlight", qualifier: "Passenger side", condition: "used_good", price: 380, notes: "LED unit, all segments light up. Lens has no chips." },
+      { category: "Seat", qualifier: "Passenger seat", condition: "used_good", price: 260, notes: "Black vegan leather, heaters work. Airbag removed (not sold)." },
+      { category: "Tail Light", qualifier: "Driver side", condition: "used_good", price: 150, notes: "Outer quarter-panel lamp, no cracks, connector intact." },
+      { category: "Infotainment System", condition: "used_good", price: 650, notes: "15\" centre touchscreen, no dead pixels or delamination. MCU not included.", ai: true },
+    ],
+  },
+  {
+    sellerSlug: "okanagan-auto-recyclers", year: 2020, make: "TESLA", displayMake: "Tesla", model: "Model 3", trim: "Standard Range Plus",
+    engine: "Single motor electric", transmission: "Single-speed", body: "Sedan", odometerKm: 61_000, generation: [2017, 2023], photo: "model3-2020",
+    listings: [
+      { category: "Side Mirror", qualifier: "Passenger side", condition: "used_good", price: 220, notes: "Power fold and heat both work. Small scuff on the cap." },
+      { category: "Trunk Lid", condition: "used_fair", price: 310, notes: "Pearl white, spoiler lip intact. Dent near the latch, no rust." },
+      { category: "Wheel", qualifier: "Set of 4", condition: "used_good", price: 780, notes: "18\" Aero wheels with caps. Light rash on one rim." },
+      { category: "Steering Wheel", condition: "used_good", price: 180, notes: "Scroll buttons work, no wear on the leather. Airbag not included.", sold: true },
+    ],
+  },
+  {
+    sellerSlug: "south-okanagan-salvage", year: 2016, make: "TOYOTA", displayMake: "Toyota", model: "RAV4", trim: "XLE",
+    engine: "2.5L 4-cyl", transmission: "6-speed automatic", body: "SUV", odometerKm: 167_000, generation: [2013, 2018], photo: "rav4-2016",
+    listings: [
+      { category: "Tailgate", condition: "used_good", price: 360, notes: "Red liftgate with glass, wiper motor and camera. Struts included." },
+      { category: "Headlight", qualifier: "Driver side", condition: "used_good", price: 210, notes: "Halogen projector, clear lens, all tabs intact.", ai: true },
+      { category: "Instrument Cluster", condition: "used_good", price: 120, notes: "All gauges sweep at start-up. Odometer reads 167,000 km." },
+      { category: "Radiator", condition: "used_good", price: 95, notes: "Pressure tested, no leaks. Plastic tanks are clean, no cracks.", ai: true },
+    ],
+  },
+  {
+    sellerSlug: "valley-pick-n-pull", year: 2017, make: "CHEVROLET", displayMake: "Chevrolet", model: "Silverado", trim: "1500 LT",
+    engine: "5.3L V8", transmission: "6-speed automatic", body: "Pickup", odometerKm: 184_000, generation: [2014, 2018], photo: "silverado-2017",
+    listings: [
+      { category: "Tailgate", condition: "used_good", price: 450, notes: "EZ-Lift tailgate, black. Straight, latches work, camera included." },
+      { category: "Bumper Cover", qualifier: "Front", condition: "used_fair", price: 260, notes: "Chrome bumper face bar, one small dimple, no rust through." },
+      { category: "Transmission", condition: "used_good", price: 1600, notes: "6L80, clean fluid, no codes before removal. 90-day yard warranty.", ai: true },
+      { category: "Seat", qualifier: "Rear bench", condition: "used_good", price: 220, notes: "Crew-cab 60/40 bench, cloth. Folds and latches properly." },
+    ],
+  },
+  {
+    sellerSlug: "okanagan-auto-recyclers", year: 2015, make: "TOYOTA", displayMake: "Toyota", model: "Corolla", trim: "S",
+    engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", odometerKm: 158_000, generation: [2014, 2019], photo: "corolla-2015",
+    listings: [
+      { category: "Headlight", qualifier: "Driver side", condition: "used_good", price: 175, notes: "LED low beam, clear lens, no cracked tabs." },
+      { category: "Hood", condition: "used_good", price: 210, notes: "Barcelona Red, straight. A few stone chips on the leading edge." },
+      { category: "Fender", qualifier: "Passenger side", condition: "used_fair", price: 95, notes: "Red, small crease near the wheel arch. Liner not included.", ai: true },
+      { category: "Starter", condition: "used_good", price: 70, notes: "Cranked strong before removal. Bench tested.", ai: true },
+    ],
+  },
+  {
+    sellerSlug: "mike-r", year: 2010, make: "HONDA", displayMake: "Honda", model: "CR-V", trim: "EX-L",
+    engine: "2.4L 4-cyl", transmission: "5-speed automatic", body: "SUV", odometerKm: 241_000, generation: [2007, 2011], photo: "crv-2010",
+    listings: [
+      { category: "Tailgate", condition: "used_fair", price: 180, notes: "Black, a few door dings. Glass, wiper and lock all work. Pick up in West Kelowna.", ai: true },
+      { category: "Seat", qualifier: "Driver seat", condition: "used_fair", price: 120, notes: "Grey leather, heater works. Wear on the side bolster.", ai: true },
+      { category: "Wheel", qualifier: "Set of 4", condition: "used_good", price: 340, notes: "17\" alloys with Nokian winter tires, about 60% tread left." },
+      { category: "Side Mirror", qualifier: "Driver side", condition: "used_good", price: 60, notes: "Power mirror, black cap. Works as it should." },
+    ],
+  },
+  {
+    sellerSlug: "priya-s", year: 2016, make: "MAZDA", displayMake: "Mazda", model: "Mazda3", trim: "GS",
+    engine: "2.0L 4-cyl", transmission: "6-speed manual", body: "Hatchback", odometerKm: 139_000, generation: [2014, 2018], photo: "mazda3-2016",
+    listings: [
+      { category: "Tail Light", qualifier: "Driver side", condition: "used_good", price: 85, notes: "Hatchback tail light, no cracks or fogging.", ai: true },
+      { category: "Clutch", condition: "new", price: 140, notes: "Brand new clutch kit, still boxed. Bought it right before the car was written off." },
+      { category: "Headlight", qualifier: "Passenger side", condition: "used_good", price: 160, notes: "Halogen, clear lens. Can meet in Lake Country or Kelowna.", ai: true },
+      { category: "Steering Wheel", condition: "used_good", price: 70, notes: "Leather, audio and cruise buttons work. Airbag not included.", fit: [null, null] },
+    ],
+  },
+  {
+    sellerSlug: "dave-t", year: 2013, make: "JEEP", displayMake: "Jeep", model: "Wrangler", trim: "Sahara",
+    engine: "3.6L V6", transmission: "6-speed manual", body: "SUV", odometerKm: 176_000, generation: [2007, 2018], photo: "wrangler-2013",
+    listings: [
+      { category: "Door", qualifier: "Front driver", condition: "used_good", price: 380, notes: "Full hard door, Deep Cherry Red. Power window and lock work." },
+      { category: "Hood", condition: "used_fair", price: 260, notes: "Stock hood, latches included. Some clear-coat peel on top." },
+      { category: "Wheel", qualifier: "Set of 4", condition: "used_good", price: 480, notes: "18\" Sahara alloys, 5x5. Tires are toast, priced for the wheels only." },
+      { category: "Grille", condition: "used_good", price: 150, notes: "Seven-slot grille with inserts. No broken clips.", ai: true },
+      { category: "Seat", qualifier: "Passenger seat", condition: "used_fair", price: 90, notes: "Cloth, small tear on the base. Slides and reclines fine.", ai: true, sold: true },
+    ],
+  },
+  {
+    sellerSlug: "south-okanagan-salvage", year: 2014, make: "TOYOTA", displayMake: "Toyota", model: "Tacoma", trim: "SR5",
+    engine: "4.0L V6", transmission: "5-speed automatic", body: "Pickup", odometerKm: 209_000, generation: [2005, 2015], photo: "tacoma-2014",
+    listings: [
+      { category: "Tailgate", condition: "used_good", price: 320, notes: "Silver, straight. Handle and cables work, no rust." },
+      { category: "Differential", qualifier: "Rear", condition: "used_good", price: 520, notes: "3.73 ratio, quiet before removal. Sold with the axle shafts." },
+      { category: "Headlight", qualifier: "Driver side", condition: "used_good", price: 140, notes: "Clear lens, no yellowing.", fit: [2012, 2015], ai: true },
+      { category: "Engine", condition: "used_good", price: 2400, notes: "1GR-FE 4.0 V6, compression tested even across all cylinders. Runs, video available." },
+    ],
+  },
 ];
 
-// Typical used price ranges in CAD dollars, before condition and quantity adjustments.
-const PRICE_RANGES: Record<PartCategory, [number, number]> = {
-  Engine: [800, 3500],
-  "Cylinder Head": [200, 700],
-  "Intake Manifold": [60, 250],
-  "Exhaust Manifold": [60, 250],
-  Radiator: [60, 200],
-  "Water Pump": [30, 120],
-  Turbocharger: [250, 900],
-  "Fuel Pump": [50, 200],
-  "Oil Pan": [40, 150],
-  "Cooling Fan": [50, 180],
-  Transmission: [600, 2500],
-  Clutch: [80, 300],
-  Differential: [250, 900],
-  "Drive Shaft": [100, 400],
-  "CV Axle": [40, 150],
-  Alternator: [60, 220],
-  Starter: [50, 180],
-  Battery: [40, 150],
-  Headlight: [80, 450],
-  "Tail Light": [40, 250],
-  "Fog Light": [20, 90],
-  "Engine Control Module": [80, 350],
-  "Wiring Harness": [50, 300],
-  Hood: [120, 450],
-  Door: [150, 550],
-  Fender: [70, 250],
-  "Bumper Cover": [100, 400],
-  "Side Mirror": [50, 250],
-  "Trunk Lid": [100, 350],
-  Tailgate: [200, 700],
-  Grille: [50, 250],
-  Windshield: [120, 400],
-  "Window Glass": [40, 150],
-  Seat: [80, 400],
-  "Steering Wheel": [50, 250],
-  Dashboard: [150, 500],
-  "Instrument Cluster": [60, 300],
-  "Infotainment System": [100, 600],
-  "Centre Console": [50, 250],
-  "Shock Absorber": [25, 90],
-  Strut: [40, 150],
-  "Control Arm": [30, 120],
-  "Steering Rack": [100, 400],
-  "Coil Spring": [20, 80],
-  "Brake Caliper": [30, 120],
-  "Brake Rotor": [20, 80],
-  "Brake Pads": [15, 60],
-  Wheel: [60, 250],
-  Tire: [40, 180],
-  "Wheel Hub": [40, 150],
+// Real part photos for the part types that have one (see ./photos.ts). Where two exist,
+// listings alternate so a results page doesn't repeat an image. Any other part type
+// shows the donor car.
+const CATEGORY_PHOTOS: Partial<Record<PartCategory, SeedPhotoKey[]>> = {
+  Headlight: ["headlight-1", "headlight-2"],
+  "Tail Light": ["tail-light-1", "tail-light-2"],
+  Battery: ["battery-1", "battery-2"],
+  Turbocharger: ["turbo-1", "turbo-2"],
+  Wheel: ["wheel-1", "wheel-2"],
+  Alternator: ["alternator"],
+  Differential: ["differential"],
+  "Steering Wheel": ["steering-wheel"],
+  "Infotainment System": ["head-unit"],
+  "Instrument Cluster": ["cluster"],
+  Tailgate: ["tailgate"],
+  Engine: ["engine"],
 };
 
-const SIDES = ["Driver side", "Passenger side"];
-const CORNERS = ["Front left", "Front right", "Rear left", "Rear right"];
-const DOORS = ["Front driver", "Front passenger", "Rear driver", "Rear passenger"];
-
-// Qualifier → price multiplier. Most are 1; sets of wheels/tires cost more.
-const QUALIFIERS: Partial<Record<PartCategory, [string, number][]>> = {
-  Headlight: SIDES.map((s) => [s, 1]),
-  "Tail Light": SIDES.map((s) => [s, 1]),
-  "Fog Light": SIDES.map((s) => [s, 1]),
-  "Side Mirror": SIDES.map((s) => [s, 1]),
-  Fender: SIDES.map((s) => [s, 1]),
-  Door: DOORS.map((s) => [s, 1]),
-  "Window Glass": DOORS.map((s) => [s, 1]),
-  Seat: [["Driver seat", 1], ["Passenger seat", 1], ["Rear bench", 1.3]],
-  "Bumper Cover": [["Front", 1], ["Rear", 1]],
-  Strut: CORNERS.map((s) => [s, 1]),
-  "Shock Absorber": CORNERS.map((s) => [s, 1]),
-  "Coil Spring": CORNERS.map((s) => [s, 1]),
-  "Control Arm": [["Front left lower", 1], ["Front right lower", 1]],
-  "CV Axle": [["Front left", 1], ["Front right", 1]],
-  "Brake Caliper": CORNERS.map((s) => [s, 1]),
-  Wheel: [["Set of 4", 3.2], ["Single", 1]],
-  Tire: [["Set of 4", 3.2], ["Pair", 1.8], ["Single", 1]],
-};
-
-const EV_EXCLUDED: PartCategory[] = [
-  "Engine", "Cylinder Head", "Intake Manifold", "Exhaust Manifold", "Radiator", "Water Pump",
-  "Turbocharger", "Fuel Pump", "Oil Pan", "Transmission", "Clutch", "Differential",
-  "Drive Shaft", "Alternator", "Starter", "Engine Control Module",
-];
-
-export function applicableCategories(vehicle: {
-  kind: BodyKind;
-  ev?: boolean;
-  turbo?: boolean;
-  manual?: boolean;
-}): PartCategory[] {
-  const all = Object.keys(PRICE_RANGES) as PartCategory[];
-  return all.filter((category) => {
-    if (vehicle.ev && EV_EXCLUDED.includes(category)) return false;
-    if (category === "Turbocharger" && !vehicle.turbo) return false;
-    if (category === "Clutch" && !vehicle.manual) return false;
-    if (category === "Trunk Lid" && vehicle.kind !== "sedan") return false;
-    if (category === "Tailgate" && vehicle.kind === "sedan") return false;
-    if (
-      (category === "Drive Shaft" || category === "Differential") &&
-      vehicle.kind !== "truck" &&
-      vehicle.kind !== "suv"
-    ) {
-      return false;
-    }
-    return true;
-  });
+export function categoryPhoto(category: PartCategory, index: number): SeedPhotoKey | null {
+  const photos = CATEGORY_PHOTOS[category];
+  return photos ? photos[index % photos.length] : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -259,20 +295,7 @@ function createRng(seed: number) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  return {
-    next,
-    int: (min: number, max: number) => min + Math.floor(next() * (max - min + 1)),
-    pick: <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)],
-    chance: (p: number) => next() < p,
-    shuffle: <T>(items: readonly T[]): T[] => {
-      const copy = [...items];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(next() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    },
-  };
+  return { next, pick: <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)] };
 }
 
 type Rng = ReturnType<typeof createRng>;
@@ -285,56 +308,20 @@ function fakeVin(rng: Rng): string {
   return vin;
 }
 
-const CONDITION_WEIGHTS: [SeedCondition, number][] = [
-  ["used_good", 0.5],
-  ["used_fair", 0.3],
-  ["for_parts", 0.1],
-  ["new", 0.1],
-];
-
-const CONDITION_PRICE_FACTOR: Record<SeedCondition, number> = {
-  new: 1.25,
-  used_good: 1,
-  used_fair: 0.75,
-  for_parts: 0.4,
-};
-
-function pickCondition(rng: Rng): SeedCondition {
-  let roll = rng.next();
-  for (const [condition, weight] of CONDITION_WEIGHTS) {
-    if (roll < weight) return condition;
-    roll -= weight;
-  }
-  return "used_good";
-}
-
-function describe(condition: SeedCondition, vehicle: CatalogVehicle, odometerKm: number): string {
-  const source = `${vehicle.year} ${vehicle.displayMake} ${vehicle.model}`;
-  const km = odometerKm.toLocaleString("en-CA");
-  switch (condition) {
-    case "new":
-      return `New, never installed — bought for the ${source} before it came off the road.`;
-    case "used_good":
-      return `Pulled from a ${source} with ${km} km. Working when removed, light wear.`;
-    case "used_fair":
-      return `From a ${source} with ${km} km. Works, but shows its age — priced accordingly.`;
-    case "for_parts":
-      return `Sold as-is for parts or rebuild, from a ${source}. Untested.`;
-  }
-}
-
-function fitYears(rng: Rng, vehicle: CatalogVehicle): [number | null, number | null] {
-  const [genMin, genMax] = vehicle.generation;
-  const roll = rng.next();
-  if (roll < 0.05) return [null, null]; // a few with unknown fit, to exercise "Check fitment"
-  if (roll < 0.2) {
-    return [Math.max(genMin, vehicle.year - 1), Math.min(genMax, vehicle.year + 1)];
-  }
-  return [genMin, genMax];
+function describe(listing: CatalogListing, vehicle: CatalogVehicle): string {
+  const donor = `${vehicle.year} ${vehicle.displayMake} ${vehicle.model} ${vehicle.trim}`;
+  const km = vehicle.odometerKm.toLocaleString("en-CA");
+  return `${listing.notes}\n\nPulled from a ${donor} with ${km} km.`;
 }
 
 export function generateMarketplace(cities: CityCoordinates, seed = 37): SeedMarketplace {
   const rng = createRng(seed);
+  const seenPerCategory = new Map<PartCategory, number>();
+  const nextPhoto = (category: PartCategory) => {
+    const index = seenPerCategory.get(category) ?? 0;
+    seenPerCategory.set(category, index + 1);
+    return categoryPhoto(category, index);
+  };
   const sellers: SeedSeller[] = SELLERS.map((s) => ({ ...s, email: seedSellerEmail(s.slug) }));
   const sellerBySlug = new Map(sellers.map((s) => [s.slug, s]));
 
@@ -349,31 +336,14 @@ export function generateMarketplace(cities: CityCoordinates, seed = 37): SeedMar
     const lat = seller.isBusiness ? city.lat : city.lat + (rng.next() * 2 - 1) * 0.005;
     const lng = seller.isBusiness ? city.lng : city.lng + (rng.next() * 2 - 1) * 0.005;
 
-    const odometerKm = Math.round(((2026 - catalog.year) * rng.int(14000, 24000)) / 100) * 100;
-    const count = seller.isBusiness ? rng.int(18, 26) : rng.int(10, 16);
-    const mustInclude = catalog.mustInclude ?? [];
-    const others = applicableCategories(catalog).filter((c) => !mustInclude.includes(c));
-    const categories = [
-      ...mustInclude,
-      ...rng.shuffle(others).slice(0, count - mustInclude.length),
-    ];
-
-    const listings = categories.map((category): SeedListing => {
-      const condition = pickCondition(rng);
-      const [qualifier, quantityFactor] = QUALIFIERS[category]
-        ? rng.pick(QUALIFIERS[category]!)
-        : [null, 1];
-      const [low, high] = PRICE_RANGES[category];
-      const dollars = (low + rng.next() * (high - low)) * CONDITION_PRICE_FACTOR[condition] * quantityFactor;
-      const priceCents = Math.max(5, Math.round(dollars / 5) * 5) * 100;
-      const [fitYearMin, fitYearMax] = fitYears(rng, catalog);
-
+    const listings = catalog.listings.map((listing): SeedListing => {
+      const [fitYearMin, fitYearMax] = listing.fit ?? catalog.generation;
       return {
-        category,
-        title: `${catalog.year} ${catalog.displayMake} ${catalog.model} ${category}${qualifier ? ` – ${qualifier}` : ""}`,
-        description: describe(condition, catalog, odometerKm),
-        condition,
-        priceCents,
+        category: listing.category,
+        title: `${catalog.year} ${catalog.displayMake} ${catalog.model} ${listing.category}${listing.qualifier ? ` – ${listing.qualifier}` : ""}`,
+        description: describe(listing, catalog),
+        condition: listing.condition,
+        priceCents: listing.price * 100,
         fitMake: catalog.make,
         fitModel: catalog.model,
         fitYearMin,
@@ -381,8 +351,9 @@ export function generateMarketplace(cities: CityCoordinates, seed = 37): SeedMar
         cityName: seller.cityName,
         lat,
         lng,
-        status: rng.chance(0.08) ? "sold" : "published",
-        aiSuggested: rng.chance(seller.isBusiness ? 0.5 : 0.85),
+        status: listing.sold ? "sold" : "published",
+        aiSuggested: listing.ai ?? false,
+        photo: nextPhoto(listing.category),
       };
     });
 
@@ -396,8 +367,9 @@ export function generateMarketplace(cities: CityCoordinates, seed = 37): SeedMar
       engine: catalog.engine,
       transmission: catalog.transmission,
       body: catalog.body,
-      odometerKm,
+      odometerKm: catalog.odometerKm,
       cityName: seller.cityName,
+      photo: catalog.photo,
       listings,
     };
   });

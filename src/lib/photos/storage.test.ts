@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  listingPhotoObjectPath,
   moveItem,
   storagePathFromPublicUrl,
   vehiclePhotoObjectPath,
@@ -73,5 +74,15 @@ describe("moveItem", () => {
     const items = ["a", "b", "c"];
     moveItem(items, 0, 2);
     expect(items).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("listingPhotoObjectPath", () => {
+  it("keeps the seller's uid first, so the storage policies accept it", () => {
+    expect(listingPhotoObjectPath("seller-1", "listing-9", "abc")).toBe("seller-1/listings/listing-9/abc.jpg");
+  });
+
+  it("uses a fresh random name by default", () => {
+    expect(listingPhotoObjectPath("s", "l")).not.toBe(listingPhotoObjectPath("s", "l"));
   });
 });

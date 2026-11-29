@@ -20,10 +20,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export interface SellerDashboardProps {
+  /** The signed-in seller; part photos are stored under their folder. */
+  sellerId: string;
   groups: VehicleWithListings[];
 }
 
-export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps) {
+export function SellerDashboard({ sellerId, groups: initialGroups }: SellerDashboardProps) {
   const [groups, setGroups] = React.useState(initialGroups);
   const [busyIds, setBusyIds] = React.useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = React.useState<DashboardListing | null>(null);
@@ -152,19 +154,19 @@ export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps)
         <CardContent className="flex flex-wrap items-center gap-x-10 gap-y-4">
           <div>
             <p className="text-sm text-muted-foreground">Vehicles</p>
-            <p className="font-heading text-2xl font-bold">{groups.length}</p>
+            <p className="font-heading tracking-tight text-2xl font-semibold">{groups.length}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Live listings</p>
-            <p className="font-heading text-2xl font-bold">{overall.published}</p>
+            <p className="font-heading tracking-tight text-2xl font-semibold">{overall.published}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Sold</p>
-            <p className="font-heading text-2xl font-bold">{overall.sold}</p>
+            <p className="font-heading tracking-tight text-2xl font-semibold">{overall.sold}</p>
           </div>
           <div className="ms-auto text-right">
             <p className="text-sm text-muted-foreground">Value listed</p>
-            <p className="font-heading text-2xl font-bold text-primary">
+            <p className="font-heading tracking-tight text-2xl font-semibold text-primary">
               {formatCents(overall.publishedValueCents)}
             </p>
           </div>
@@ -258,8 +260,14 @@ export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps)
 
       <EditListingDialog
         listing={editing}
+        sellerId={sellerId}
         onClose={() => setEditing(null)}
         onSave={handleSave}
+        onPhotoChange={(listingId, imageUrl) => {
+          patchListing(listingId, { imageUrl });
+          setEditing((current) => (current?.id === listingId ? { ...current, imageUrl } : current));
+          toast.success(imageUrl ? "Photo saved." : "Photo removed.");
+        }}
       />
     </div>
   );

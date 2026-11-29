@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { safeNextPath } from "@/lib/auth/safe-next";
@@ -12,7 +12,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -98,9 +97,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <Card className="mx-auto w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <CardTitle className="font-heading text-2xl font-bold">
+    <Card className="animate-fade-up mx-auto w-full max-w-md bg-background/80 shadow-2xl shadow-foreground/10 backdrop-blur-xl">
+      <CardHeader className="space-y-1 pt-2">
+        <span className="mb-3 flex size-10 items-center justify-center bg-primary text-primary-foreground">
+          <RefreshCcw className="size-5" strokeWidth={2.5} aria-hidden="true" />
+        </span>
+        <CardTitle className="font-heading tracking-tight text-2xl font-semibold">
           {isSignup ? "Create an account" : "Sign in to PartCycle"}
         </CardTitle>
         <CardDescription>
@@ -123,7 +125,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
           {isSignup && (
             <div className="space-y-1.5">
-              <label htmlFor="displayName" className="text-sm font-medium">
+              <label htmlFor="displayName" className="text-xs font-medium text-muted-foreground">
                 Name <span className="font-normal text-muted-foreground">(optional)</span>
               </label>
               <Input
@@ -139,7 +141,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="email" className="text-sm font-medium">
+            <label htmlFor="email" className="text-xs font-medium text-muted-foreground">
               Email
             </label>
             <Input
@@ -155,7 +157,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="password" className="text-sm font-medium">
+            <label htmlFor="password" className="text-xs font-medium text-muted-foreground">
               Password
             </label>
             <Input
@@ -172,8 +174,8 @@ export function AuthForm({ mode }: AuthFormProps) {
           </div>
         </CardContent>
 
-        <CardFooter className="flex flex-col gap-3 pt-2">
-          <Button type="submit" className="w-full" disabled={loading}>
+        <div className="mt-6 flex flex-col gap-3 px-4">
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
             {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
             {isSignup ? "Create account" : "Sign in"}
           </Button>
@@ -209,7 +211,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               </>
             )}
           </p>
-        </CardFooter>
+        </div>
       </form>
     </Card>
   );
