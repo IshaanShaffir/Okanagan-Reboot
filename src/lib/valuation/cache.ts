@@ -32,50 +32,62 @@ export function valuationCacheKey(inputs: ValuationCacheInputs): string {
   return `${inputs.odometer_km}:${inputs.damage}:${digest}`;
 }
 
+function asRecord(stored: unknown): Record<string, unknown> {
+  return stored !== null && typeof stored === "object" && !Array.isArray(stored)
+    ? (stored as Record<string, unknown>)
+    : {};
+}
+
 /**
  * Pull one valuation out of the stored map. Anything that doesn't parse — an older
  * shape, a hand-edited row — is treated as a miss rather than trusted.
+ *
+ * An entry whose parts total was unavailable is also a miss: it's an incomplete
+ * answer born of a transient parts failure, and serving it again would freeze that
+ * failure in place instead of retrying.
  */
 export function readCachedValuation(
   stored: unknown,
   key: string
 ): ValuationResponse | null {
-  if (stored === null || typeof stored !== "object" || Array.isArray(stored)) {
-    return null;
-  }
-  const entry = (stored as Record<string, unknown>)[key];
+  const entry = asRecord(stored)[key];
   if (entry === undefined) return null;
 
   const parsed = ValuationResponseSchema.safeParse(entry);
-  return parsed.success ? parsed.data : null;
+  if (!parsed.success) return null;
+  if (parsed.data.options.parts.parts_source === "unavailable") return null;
+
+  return parsed.data;
 }
 
 /**
- * Add a valuation to the stored map, dropping the oldest entries past the cap.
- * Insertion order is the age order: re-storing a key moves it to the end.
+ * Add a valuation to the stored map, keeping the most recent entries by
+ * `generated_at` and dropping the rest.
+ *
+ * Age can't be read from key order: the column is `jsonb`, which normalises keys by
+ * length then bytes, so insertion order is gone the moment it round-trips through
+ * Postgres. Every entry carries its own timestamp, so that's what decides.
  */
 export function writeCachedValuation(
   stored: unknown,
   key: string,
   valuation: ValuationResponse
 ): Record<string, ValuationResponse> {
-  const existing =
-    stored !== null && typeof stored === "object" && !Array.isArray(stored)
-      ? (stored as Record<string, ValuationResponse>)
-      : {};
+  const entries: [string, ValuationResponse][] = [[key, valuation]];
 
-  const next: Record<string, ValuationResponse> = {};
-  for (const [existingKey, value] of Object.entries(existing)) {
-    if (existingKey !== key) next[existingKey] = value;
+  for (const [existingKey, value] of Object.entries(asRecord(stored))) {
+    if (existingKey === key) continue;
+    const parsed = ValuationResponseSchema.safeParse(value);
+    // Drop anything that no longer matches the contract rather than carrying it
+    // forward: it could never be served anyway.
+    if (parsed.success) entries.push([existingKey, parsed.data]);
   }
-  next[key] = valuation;
 
-  const keys = Object.keys(next);
-  if (keys.length <= MAX_CACHED_VALUATIONS) return next;
+  // Newest first. The entry being written is already at the head, so it survives a
+  // tie with an equal timestamp.
+  entries.sort(
+    ([, a], [, b]) => Date.parse(b.generated_at) - Date.parse(a.generated_at)
+  );
 
-  const trimmed: Record<string, ValuationResponse> = {};
-  for (const keep of keys.slice(keys.length - MAX_CACHED_VALUATIONS)) {
-    trimmed[keep] = next[keep];
-  }
-  return trimmed;
+  return Object.fromEntries(entries.slice(0, MAX_CACHED_VALUATIONS));
 }

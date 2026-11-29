@@ -235,7 +235,10 @@ export async function POST(request: Request) {
     );
   }
 
-  if (vin) {
+  // Don't cache an answer that's missing its parting-out column: the parts failure
+  // behind it is usually transient, and storing it would keep serving the
+  // incomplete valuation instead of retrying.
+  if (vin && partsSource !== "unavailable") {
     const { error: cacheError } = await supabase.from("ai_cache").upsert({
       vin,
       valuation_json: writeCachedValuation(storedValuations, cacheKey, validated),

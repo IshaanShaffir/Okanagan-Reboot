@@ -97,11 +97,36 @@ describe("valuationCacheKey", () => {
   });
 });
 
+/** The same valuation, generated at a different moment. */
+function at(timestamp: string): ValuationResponse {
+  return { ...valuation, generated_at: timestamp };
+}
+
+/** A valuation whose parts total couldn't be worked out. */
+const incomplete: ValuationResponse = {
+  ...valuation,
+  options: {
+    ...valuation.options,
+    parts: {
+      ...valuation.options.parts,
+      parts_source: "unavailable",
+      parts_value_cents: 0,
+      listing_count: 0,
+      net_cents: -247500,
+    },
+  },
+};
+
 describe("readCachedValuation", () => {
   const key = valuationCacheKey(valuation);
 
   it("returns a stored valuation", () => {
     expect(readCachedValuation({ [key]: valuation }, key)).toEqual(valuation);
+  });
+
+  it("misses on an entry whose parts total was unavailable", () => {
+    // Otherwise a transient parts failure gets frozen in and never retried.
+    expect(readCachedValuation({ [key]: incomplete }, key)).toBeNull();
   });
 
   it("misses on a different key", () => {
@@ -131,22 +156,68 @@ describe("writeCachedValuation", () => {
     expect(Object.keys(next).sort()).toEqual(["k1", "k2"]);
   });
 
-  it("re-storing a key replaces it and moves it to newest", () => {
+  it("re-storing a key replaces the entry", () => {
     const updated = { ...valuation, recommendation: "parts" as const };
     const next = writeCachedValuation({ k1: valuation, k2: valuation }, "k1", updated);
-    expect(Object.keys(next)).toEqual(["k2", "k1"]);
+    expect(Object.keys(next).sort()).toEqual(["k1", "k2"]);
     expect(next.k1.recommendation).toBe("parts");
   });
 
-  it("drops the oldest entries past the cap", () => {
-    let stored: Record<string, ValuationResponse> = {};
-    for (let i = 0; i < MAX_CACHED_VALUATIONS + 3; i++) {
-      stored = writeCachedValuation(stored, `k${i}`, valuation);
+  it("keeps the newest by generated_at, not by key order", () => {
+    // jsonb normalises keys by length then bytes, so what comes back out of
+    // Postgres is in no useful order — the live row returned '95000:…' before
+    // '198000:…' despite being written second. Age has to come from the entries.
+    const scrambled = {
+      oldest: at("2026-11-01T00:00:00.000Z"),
+      newest: at("2026-11-28T00:00:00.000Z"),
+      middle: at("2026-11-15T00:00:00.000Z"),
+    };
+
+    const next = writeCachedValuation(scrambled, "added", at("2026-11-29T00:00:00.000Z"));
+    const byAge = Object.entries(next)
+      .sort(([, a], [, b]) => Date.parse(b.generated_at) - Date.parse(a.generated_at))
+      .map(([key]) => key);
+
+    expect(byAge).toEqual(["added", "newest", "middle", "oldest"]);
+  });
+
+  it("drops the oldest entries past the cap, whatever order they arrive in", () => {
+    // Build a full cache, then insert one older and one newer entry.
+    const stored: Record<string, ValuationResponse> = {};
+    for (let i = 0; i < MAX_CACHED_VALUATIONS; i++) {
+      stored[`k${i}`] = at(`2026-11-${String(i + 1).padStart(2, "0")}T00:00:00.000Z`);
     }
-    const keys = Object.keys(stored);
-    expect(keys).toHaveLength(MAX_CACHED_VALUATIONS);
-    expect(keys[0]).toBe("k3");
-    expect(keys.at(-1)).toBe(`k${MAX_CACHED_VALUATIONS + 2}`);
+
+    const withNewer = writeCachedValuation(stored, "newer", at("2026-12-01T00:00:00.000Z"));
+    expect(Object.keys(withNewer)).toHaveLength(MAX_CACHED_VALUATIONS);
+    expect(withNewer).toHaveProperty("newer");
+    // k0 was the oldest, so it's the one that goes.
+    expect(withNewer).not.toHaveProperty("k0");
+
+    const withOlder = writeCachedValuation(stored, "older", at("2020-01-01T00:00:00.000Z"));
+    expect(Object.keys(withOlder)).toHaveLength(MAX_CACHED_VALUATIONS);
+    // An entry older than everything already cached doesn't evict a fresher one.
+    expect(withOlder).not.toHaveProperty("older");
+  });
+
+  it("the entry being written survives a tie on generated_at", () => {
+    const sameTime = "2026-11-29T00:00:00.000Z";
+    const stored: Record<string, ValuationResponse> = {};
+    for (let i = 0; i < MAX_CACHED_VALUATIONS; i++) {
+      stored[`k${i}`] = at(sameTime);
+    }
+    const next = writeCachedValuation(stored, "mine", at(sameTime));
+    expect(next).toHaveProperty("mine");
+    expect(Object.keys(next)).toHaveLength(MAX_CACHED_VALUATIONS);
+  });
+
+  it("discards stored entries that no longer match the contract", () => {
+    const next = writeCachedValuation(
+      { broken: { recommendation: "melt_it_down" }, k1: valuation },
+      "k2",
+      valuation
+    );
+    expect(Object.keys(next).sort()).toEqual(["k1", "k2"]);
   });
 
   it("round-trips through read", () => {
