@@ -14,9 +14,11 @@ services:
       - path: .env.local
         required: false
     environment:
-      # Uncomment if hot reload misses changes (Docker Desktop on macOS/Windows).
-      # Polling is slow and CPU-heavy, so it's off by default.
-      # NEXT_POLL_INTERVAL_MS: "1000"
+      # Docker Desktop (macOS, Windows *and* Linux) runs containers in a VM, and the
+      # bind mount doesn't pass file events through: without polling the dev server
+      # misses new files ("Module not found") and serves stale pages after edits.
+      # Polling costs some CPU; set to "" to turn it off on native Docker Engine.
+      NEXT_POLL_INTERVAL_MS: "1000"
       NEXT_TELEMETRY_DISABLED: "1"
     volumes:
       - .:/app
