@@ -10,7 +10,7 @@ If you're a human: this is also just a solid project README-for-AI. Skim it once
 
 **PartCycle** is an AI-powered marketplace for used auto parts in the Kelowna / Okanagan area (Kelowna, West Kelowna, Lake Country, Vernon, Penticton, Peachland). It's a hackathon project (BCHacks).
 
-**The core idea:** a seller — a salvage yard, a mechanic, or just someone with a wrecked/unwanted car — enters a VIN. We decode it (free, no key, via NHTSA vPIC) and then use Gemini to suggest a parts inventory for that vehicle (part name, category, suggested price range, likely-fit year range, confidence). The seller reviews, edits, removes, prices and publishes. Each part becomes its own searchable listing.
+**The core idea:** a seller — a salvage yard, a mechanic, or just someone with a wrecked/unwanted car — enters a VIN. We decode it (free, no key, via NHTSA vPIC) and then use an LLM (via OpenCode Go) to suggest a parts inventory for that vehicle (part name, category, suggested price range, likely-fit year range, confidence). The seller reviews, edits, removes, prices and publishes. Each part becomes its own searchable listing.
 
 **Buyers** search by *their* vehicle + the part they need, see "likely compatible" results sorted by distance, as both a list and a map, and message the seller in-app. **No payments, no shipping** — buyer and seller arrange pickup themselves, like Facebook Marketplace.
 
@@ -33,7 +33,7 @@ If you're a human: this is also just a solid project README-for-AI. Skim it once
 | Fonts / brand | Space Grotesk (headings), Inter (body); green `#1F7A4D` primary; amber `#B45309` for AI / "verify this" notices |
 | Backend | Supabase — Postgres, Auth, Storage, Realtime. **Row-level security (RLS) on every user-data table** — this is the actual security boundary, not just the UI |
 | DB access | Supabase JS client + generated TypeScript types. **No ORM.** |
-| AI | Gemini API (Google AI Studio), structured JSON output validated with **Zod**. Use a cheap model while developing; a better model is fine for the live demo (model chosen via env var). Cache AI results per VIN. **API key lives server-side only, never in client code.** |
+| AI | OpenCode Go (OpenAI-compatible chat completions, default model `glm-5.3-flash`, set via `OPENCODE_MODEL`), structured JSON output validated with **Zod**. Use a cheap model while developing; a better model is fine for the live demo (model chosen via env var). Cache AI results per VIN. **API key lives server-side only, never in client code.** |
 | VIN decoding | NHTSA vPIC API (`DecodeVinValues`) — free, no key |
 | Maps | Leaflet + OpenStreetMap via `react-leaflet`. Must load **client-only**: `dynamic(() => import(...), { ssr: false })` |
 | Hosting | Vercel, with preview deploys on PRs |

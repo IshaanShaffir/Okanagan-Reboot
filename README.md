@@ -16,7 +16,7 @@ vehicle repairs more affordable.
 ## Technologies Used
 - Frontend: Next.js (App Router) + TypeScript, Tailwind CSS, shadcn/ui
 - Backend: Next.js API routes, Supabase (Postgres, Auth, Storage, Realtime)
-- AI: Gemini API (Google AI Studio); VIN decoding via NHTSA vPIC
+- AI: OpenCode Go (`glm-5.3-flash` by default); VIN decoding via NHTSA vPIC
 - Maps: Leaflet + OpenStreetMap
 - Hosting: Vercel
 
