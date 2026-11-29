@@ -23,10 +23,36 @@ describe("generateMarketplace", () => {
     expect(marketplace.sellers).toHaveLength(6);
     expect(marketplace.sellers.filter((s) => s.isBusiness).length).toBeGreaterThanOrEqual(2);
     expect(marketplace.sellers.filter((s) => !s.isBusiness).length).toBeGreaterThanOrEqual(2);
+    // #37 asked for 15–20 vehicles; extra donors for popular models make searches return
+    // several results, which matters more for the demo than the exact count.
     expect(marketplace.vehicles.length).toBeGreaterThanOrEqual(15);
-    expect(marketplace.vehicles.length).toBeLessThanOrEqual(20);
-    expect(listings.length).toBeGreaterThanOrEqual(200);
-    expect(listings.length).toBeLessThanOrEqual(400);
+    expect(marketplace.vehicles.length).toBeLessThanOrEqual(30);
+    expect(listings.length).toBeGreaterThanOrEqual(400);
+    expect(listings.length).toBeLessThanOrEqual(700);
+  });
+
+  it("has several listings for each example search on /search", () => {
+    const examples = [
+      { model: "Civic", year: 2015, category: "Headlight" },
+      { model: "F-150", year: 2011, category: "Tailgate" },
+      { model: "Model 3", year: 2018, category: "Side Mirror" },
+    ];
+    for (const { model, year, category } of examples) {
+      const hits = listings.filter(
+        (l) =>
+          l.fitModel === model &&
+          l.category === category &&
+          l.status === "published" &&
+          (l.fitYearMin === null || (l.fitYearMin - 2 <= year && year <= l.fitYearMax! + 2)),
+      );
+      expect(hits.length, `${year} ${model} ${category}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("has more than one donor for popular models", () => {
+    for (const model of ["Civic", "F-150", "Model 3"]) {
+      expect(marketplace.vehicles.filter((v) => v.model === model).length).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it("only uses real part categories", () => {

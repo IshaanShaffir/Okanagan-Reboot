@@ -97,14 +97,27 @@ interface CatalogVehicle {
   ev?: boolean;
   turbo?: boolean;
   manual?: boolean;
+  // Always listed, so the example searches on /search (#27) never come back empty.
+  mustInclude?: PartCategory[];
 }
 
-// The first three match the demo VINs in supabase/seed.sql (#26), so a demo search for
-// those vehicles always has results.
+// The first three match the demo VINs in supabase/seed.sql (#26). Popular models get
+// extra donors (some from the next generation, which search shows as "Check fitment"),
+// so a typical search returns several listings instead of one.
 const VEHICLES: CatalogVehicle[] = [
-  { sellerSlug: "okanagan-auto-recyclers", year: 2015, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "LX", engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2012, 2015] },
-  { sellerSlug: "okanagan-auto-recyclers", year: 2011, make: "FORD", displayMake: "Ford", model: "F-150", trim: "XLT", engine: "3.5L V6 EcoBoost", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2009, 2014], turbo: true },
-  { sellerSlug: "valley-pick-n-pull", year: 2018, make: "TESLA", displayMake: "Tesla", model: "Model 3", trim: "Long Range", engine: "Dual motor electric", transmission: "Single-speed", body: "Sedan", kind: "sedan", generation: [2017, 2023], ev: true },
+  { sellerSlug: "okanagan-auto-recyclers", year: 2015, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "LX", engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2012, 2015], mustInclude: ["Headlight"] },
+  { sellerSlug: "okanagan-auto-recyclers", year: 2011, make: "FORD", displayMake: "Ford", model: "F-150", trim: "XLT", engine: "3.5L V6 EcoBoost", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2009, 2014], turbo: true, mustInclude: ["Tailgate"] },
+  { sellerSlug: "valley-pick-n-pull", year: 2018, make: "TESLA", displayMake: "Tesla", model: "Model 3", trim: "Long Range", engine: "Dual motor electric", transmission: "Single-speed", body: "Sedan", kind: "sedan", generation: [2017, 2023], ev: true, mustInclude: ["Side Mirror"] },
+  { sellerSlug: "valley-pick-n-pull", year: 2013, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "EX", engine: "1.8L 4-cyl", transmission: "5-speed automatic", body: "Sedan", kind: "sedan", generation: [2012, 2015], mustInclude: ["Headlight"] },
+  { sellerSlug: "south-okanagan-salvage", year: 2017, make: "HONDA", displayMake: "Honda", model: "Civic", trim: "LX", engine: "2.0L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2016, 2021] },
+  { sellerSlug: "south-okanagan-salvage", year: 2013, make: "FORD", displayMake: "Ford", model: "F-150", trim: "XLT", engine: "5.0L V8", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2009, 2014], mustInclude: ["Tailgate"] },
+  { sellerSlug: "okanagan-auto-recyclers", year: 2016, make: "FORD", displayMake: "Ford", model: "F-150", trim: "Lariat", engine: "2.7L V6 EcoBoost", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2015, 2020], turbo: true },
+  { sellerSlug: "okanagan-auto-recyclers", year: 2020, make: "TESLA", displayMake: "Tesla", model: "Model 3", trim: "Standard Range Plus", engine: "Single motor electric", transmission: "Single-speed", body: "Sedan", kind: "sedan", generation: [2017, 2023], ev: true, mustInclude: ["Side Mirror"] },
+  { sellerSlug: "south-okanagan-salvage", year: 2016, make: "TOYOTA", displayMake: "Toyota", model: "RAV4", trim: "XLE", engine: "2.5L 4-cyl", transmission: "6-speed automatic", body: "SUV", kind: "suv", generation: [2013, 2018] },
+  { sellerSlug: "valley-pick-n-pull", year: 2017, make: "CHEVROLET", displayMake: "Chevrolet", model: "Silverado", trim: "1500 LT", engine: "5.3L V8", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2014, 2018] },
+  { sellerSlug: "okanagan-auto-recyclers", year: 2015, make: "TOYOTA", displayMake: "Toyota", model: "Corolla", trim: "S", engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2014, 2019] },
+  { sellerSlug: "valley-pick-n-pull", year: 2011, make: "HONDA", displayMake: "Honda", model: "CR-V", trim: "LX", engine: "2.4L 4-cyl", transmission: "5-speed automatic", body: "SUV", kind: "suv", generation: [2007, 2011] },
+  { sellerSlug: "okanagan-auto-recyclers", year: 2014, make: "TOYOTA", displayMake: "Toyota", model: "Tacoma", trim: "SR5", engine: "4.0L V6", transmission: "5-speed automatic", body: "Pickup", kind: "truck", generation: [2005, 2015] },
   { sellerSlug: "okanagan-auto-recyclers", year: 2014, make: "CHEVROLET", displayMake: "Chevrolet", model: "Silverado", trim: "1500 LT", engine: "5.3L V8", transmission: "6-speed automatic", body: "Pickup", kind: "truck", generation: [2014, 2018] },
   { sellerSlug: "okanagan-auto-recyclers", year: 2017, make: "TOYOTA", displayMake: "Toyota", model: "Corolla", trim: "LE", engine: "1.8L 4-cyl", transmission: "CVT", body: "Sedan", kind: "sedan", generation: [2014, 2019] },
   { sellerSlug: "okanagan-auto-recyclers", year: 2013, make: "SUBARU", displayMake: "Subaru", model: "Outback", trim: "2.5i", engine: "2.5L flat-4", transmission: "CVT", body: "Wagon", kind: "suv", generation: [2010, 2014] },
@@ -337,8 +350,13 @@ export function generateMarketplace(cities: CityCoordinates, seed = 37): SeedMar
     const lng = seller.isBusiness ? city.lng : city.lng + (rng.next() * 2 - 1) * 0.005;
 
     const odometerKm = Math.round(((2026 - catalog.year) * rng.int(14000, 24000)) / 100) * 100;
-    const count = seller.isBusiness ? rng.int(14, 20) : rng.int(8, 14);
-    const categories = rng.shuffle(applicableCategories(catalog)).slice(0, count);
+    const count = seller.isBusiness ? rng.int(18, 26) : rng.int(10, 16);
+    const mustInclude = catalog.mustInclude ?? [];
+    const others = applicableCategories(catalog).filter((c) => !mustInclude.includes(c));
+    const categories = [
+      ...mustInclude,
+      ...rng.shuffle(others).slice(0, count - mustInclude.length),
+    ];
 
     const listings = categories.map((category): SeedListing => {
       const condition = pickCondition(rng);
