@@ -92,9 +92,6 @@ describe("messageAction", () => {
   });
 
   it("lets a signed-in buyer message the seller", () => {
-    expect(messageAction(listing, "buyer")).toEqual({
-      kind: "message",
-      href: "/inbox?listing=13000000-0000-0000-0000-000000000001",
-    });
+    expect(messageAction(listing, "buyer")).toEqual({ kind: "message" });
   });
 });

@@ -1,15 +1,26 @@
 import Link from "next/link";
-import { LogIn, MessageCircle } from "lucide-react";
+import { LogIn } from "lucide-react";
+import { MessageSellerPanel } from "@/components/message-seller-panel";
 import { Button } from "@/components/ui/button";
 import type { MessageAction } from "@/lib/listings/detail";
 import { cn } from "@/lib/utils";
 
 export interface MessageSellerButtonProps {
   action: MessageAction;
+  listingId: string;
+  listingTitle: string;
+  /** The viewer already has a conversation about this listing. */
+  hasConversation?: boolean;
   className?: string;
 }
 
-export function MessageSellerButton({ action, className }: MessageSellerButtonProps) {
+export function MessageSellerButton({
+  action,
+  listingId,
+  listingTitle,
+  hasConversation = false,
+  className,
+}: MessageSellerButtonProps) {
   const classes = cn("w-full", className);
 
   switch (action.kind) {
@@ -41,12 +52,11 @@ export function MessageSellerButton({ action, className }: MessageSellerButtonPr
       );
     case "message":
       return (
-        <Button asChild size="lg" className={classes}>
-          <Link href={action.href}>
-            <MessageCircle aria-hidden="true" />
-            Message seller
-          </Link>
-        </Button>
+        <MessageSellerPanel
+          listingId={listingId}
+          listingTitle={listingTitle}
+          hasConversation={hasConversation}
+        />
       );
   }
 }

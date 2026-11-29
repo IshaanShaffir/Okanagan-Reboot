@@ -2,6 +2,7 @@ import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { ArrowLeft, Building2, CalendarRange, Hash, MapPin, User, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile, getSessionUser } from "@/lib/auth/session";
@@ -76,12 +77,16 @@ const getListing = cache(async (id: string) => {
 });
 
 export async function generateMetadata(props: PageProps<"/listings/[id]">): Promise<Metadata> {
+  await connection();
   const { id } = await props.params;
   const listing = await getListing(id);
   return { title: listing ? `${listing.title} · PartCycle` : "Listing not found · PartCycle" };
 }
 
 async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
+  // Per-request page (session, live listing); the Supabase client reads the clock,
+  // which cacheComponents only allows once the render is marked dynamic.
+  await connection();
   const { id } = await params;
   const listing = await getListing(id);
   if (!listing) notFound();
@@ -93,6 +98,19 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
     supabase.rpc("get_listing_vehicle", { p_listing_id: listing.id }),
     supabase.from("cities").select("id, name, lat, lng"),
   ]);
+
+  const action = messageAction(listing, user?.id ?? null);
+  // RLS only returns conversations the viewer is part of, so this is just "have I
+  // already messaged about this?" for a signed-in buyer.
+  const { data: existingConversation } =
+    action.kind === "message" && user
+      ? await supabase
+          .from("conversations")
+          .select("id")
+          .eq("listing_id", listing.id)
+          .eq("buyer_id", user.id)
+          .maybeSingle<{ id: string }>()
+      : { data: null };
 
   const vehicle = ((vehicleRows as DonorVehicle[] | null) ?? [])[0] ?? null;
   const cityById = new Map((cities ?? []).map((city) => [city.id, city]));
@@ -264,7 +282,12 @@ async function ListingDetail({ params }: { params: Promise<{ id: string }> }) {
               </div>
             </dl>
 
-            <MessageSellerButton action={messageAction(listing, user?.id ?? null)} />
+            <MessageSellerButton
+              action={action}
+              listingId={listing.id}
+              listingTitle={listing.title}
+              hasConversation={Boolean(existingConversation)}
+            />
             <p className="text-center text-xs text-muted-foreground">
               No payments or shipping on PartCycle. Agree on a price and pickup in messages.
             </p>

@@ -75,7 +75,7 @@ export type MessageAction =
   | { kind: "sign_in"; href: string }
   | { kind: "own_listing" }
   | { kind: "sold" }
-  | { kind: "message"; href: string };
+  | { kind: "message" };
 
 /** What the "Message seller" button should do for this viewer. */
 export function messageAction(
@@ -87,6 +87,5 @@ export function messageAction(
   if (!viewerId) {
     return { kind: "sign_in", href: `/login?next=${encodeURIComponent(`/listings/${listing.id}`)}` };
   }
-  // #32 turns this into "create or open the conversation"; /inbox is the landing spot.
-  return { kind: "message", href: `/inbox?listing=${listing.id}` };
+  return { kind: "message" };
 }
