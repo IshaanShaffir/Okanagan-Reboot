@@ -12,6 +12,7 @@ import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, 
 import MarkerClusterGroup from "react-leaflet-cluster";
 import type { LatLng } from "@/lib/geo/distance";
 import { mapBounds, OKANAGAN_CENTER, type MapPin } from "@/lib/search/map";
+import { MAP_ACCENT, SATELLITE_LAYERS } from "@/lib/search/map-tiles";
 
 export interface ResultsMapProps {
   pins: MapPin[];
@@ -29,10 +30,10 @@ const PIN_BASE =
 // to resolve through the bundler.
 function pinIcon(pin: MapPin, highlighted: boolean) {
   const tone = highlighted
-    ? "z-10 scale-125 border-primary bg-primary text-primary-foreground"
+    ? "z-10 scale-125 border-primary bg-primary text-primary-foreground shadow-[0_0_14px_var(--primary)]"
     : pin.likelyCompatible
-      ? "border-primary/40 bg-background text-primary"
-      : "border-ai/40 bg-background text-ai";
+      ? "border-primary/60 bg-background text-primary"
+      : "border-ai/50 bg-background text-ai";
   return L.divIcon({
     className: "",
     html: `<span class="${PIN_BASE} ${tone}">${pin.priceLabel}</span>`,
@@ -126,13 +127,12 @@ export default function ResultsMap({ pins, origin, radiusKm, highlightedId, onPi
       center={[center.lat, center.lng]}
       zoom={10}
       scrollWheelZoom={false}
-      className="size-full"
+      className="map-satellite size-full"
       aria-label="Map of search results"
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      {SATELLITE_LAYERS.map((layer) => (
+        <TileLayer key={layer.url} url={layer.url} attribution={layer.attribution} opacity={layer.opacity} />
+      ))}
       <FitBounds bounds={bounds} />
 
       {origin && (
@@ -141,13 +141,13 @@ export default function ResultsMap({ pins, origin, radiusKm, highlightedId, onPi
             <Circle
               center={[origin.lat, origin.lng]}
               radius={radiusKm * 1000}
-              pathOptions={{ color: "#1F7A4D", weight: 1.5, fillColor: "#1F7A4D", fillOpacity: 0.06 }}
+              pathOptions={{ color: MAP_ACCENT, weight: 1.5, fillColor: MAP_ACCENT, fillOpacity: 0.07 }}
             />
           )}
           <CircleMarker
             center={[origin.lat, origin.lng]}
             radius={7}
-            pathOptions={{ color: "#ffffff", weight: 2, fillColor: "#1F7A4D", fillOpacity: 1 }}
+            pathOptions={{ color: "#12160f", weight: 2, fillColor: MAP_ACCENT, fillOpacity: 1 }}
           >
             <Tooltip direction="top" offset={[0, -6]}>
               {radiusKm ? `${origin.name} · within ${radiusKm} km` : origin.name}

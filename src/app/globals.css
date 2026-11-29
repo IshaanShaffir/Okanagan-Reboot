@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-space-grotesk);
+  --font-heading: var(--font-archivo);
   --color-ai: var(--ai);
   --color-ai-foreground: var(--ai-foreground);
   --color-ai-muted: var(--ai-muted);
@@ -52,80 +52,44 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  /* Brand green #1F7A4D */
-  --primary: #1f7a4d;
-  --primary-foreground: #ffffff;
+  /* PartCycle is dark-first: olive charcoal, warm off-white type, sage green accents. */
+  color-scheme: dark;
+  --background: #171914;
+  --foreground: #ecebe3;
+  --card: #1f221c;
+  --card-foreground: #ecebe3;
+  --popover: #23261f;
+  --popover-foreground: #ecebe3;
+  --primary: #93b580;
+  --primary-foreground: #12160f;
   /* Amber for "AI-suggested, not verified" notices */
-  --ai: #b45309;
-  --ai-foreground: #ffffff;
-  --ai-muted: #fef3c7;
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: #1f7a4d;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --ai: #e3a84a;
+  --ai-foreground: #1a140a;
+  --ai-muted: #3a2a10;
+  --secondary: #2a2e26;
+  --secondary-foreground: #ecebe3;
+  --muted: #262922;
+  --muted-foreground: #a4a79a;
+  --accent: #2a2e26;
+  --accent-foreground: #ecebe3;
+  --destructive: #e2735f;
+  --border: rgb(236 235 227 / 10%);
+  --input: rgb(236 235 227 / 14%);
+  --ring: #93b580;
+  --chart-1: #93b580;
+  --chart-2: #6f8f60;
+  --chart-3: #e3a84a;
+  --chart-4: #a4a79a;
+  --chart-5: #4d5a45;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: #34a46a;
-  --primary-foreground: #ffffff;
-  --ai: #f59e0b;
-  --ai-foreground: #1c1917;
-  --ai-muted: #451a03;
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #1f221c;
+  --sidebar-foreground: #ecebe3;
+  --sidebar-primary: #93b580;
+  --sidebar-primary-foreground: #12160f;
+  --sidebar-accent: #2a2e26;
+  --sidebar-accent-foreground: #ecebe3;
+  --sidebar-border: rgb(236 235 227 / 10%);
+  --sidebar-ring: #93b580;
 }
 
 @layer base {
@@ -144,4 +108,91 @@
   h4 {
     @apply font-heading;
   }
+}
+
+/* The big, heavy, slightly wide headline face from the brand mockup. */
+@utility font-display {
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 900;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+}
+
+@utility eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Leaflet ships light popups and controls; match them to the dark theme. */
+.leaflet-container {
+  background: #10120e;
+  font-family: inherit;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+}
+.leaflet-popup-content-wrapper {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--muted-foreground);
+}
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background: var(--popover);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+.leaflet-container .leaflet-control-attribution {
+  background: rgb(16 18 14 / 70%);
+  color: var(--muted-foreground);
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--primary);
+}
+.leaflet-tooltip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+}
+.leaflet-tooltip-top::before {
+  border-top-color: var(--popover);
+}
+/* Satellite tiles, pulled down and desaturated so pins and labels read on top. */
+/* Per tile, not on the pane: a filtered pane composites with hairline seams. */
+.map-satellite .leaflet-layer:first-child .leaflet-tile {
+  filter: brightness(0.62) saturate(0.55) contrast(1.08) sepia(0.12);
+}
+/* leaflet.css loads with the map chunk, after this file, so these need the extra class. */
+.map-satellite.leaflet-container .leaflet-bar a,
+.map-satellite.leaflet-container .leaflet-bar a:hover {
+  background: var(--popover);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+.map-satellite.leaflet-container .leaflet-control-attribution {
+  background: rgb(16 18 14 / 70%);
+  color: var(--muted-foreground);
+}
+.map-satellite.leaflet-container .leaflet-control-attribution a {
+  color: var(--primary);
+}
+.map-lake-label {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: rgb(236 235 227 / 80%) !important;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+}
+.map-lake-label::before {
+  display: none;
 }
