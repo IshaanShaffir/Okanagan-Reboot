@@ -11,11 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 export interface MessageSellerPanelProps {
   listingId: string;
   listingTitle: string;
-  /** The buyer already has a conversation about this listing. */
-  hasConversation: boolean;
+  /** The buyer's existing conversation about this listing, if any. */
+  conversationId: string | null;
 }
 
-export function MessageSellerPanel({ listingId, listingTitle, hasConversation }: MessageSellerPanelProps) {
+export function MessageSellerPanel({ listingId, listingTitle, conversationId }: MessageSellerPanelProps) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState<SendMessageState, FormData>(sendListingMessage, null);
   // Each successful send gets a fresh form (so the textarea resets) keyed on the result.
@@ -30,7 +30,9 @@ export function MessageSellerPanel({ listingId, listingTitle, hasConversation }:
   }
 
   const sent = state?.ok === true;
+  const hasConversation = Boolean(conversationId);
   const alreadyTalking = hasConversation || sent;
+  const threadHref = `/inbox/${state?.ok ? state.conversationId : conversationId}`;
 
   if (!open) {
     return (
@@ -42,11 +44,11 @@ export function MessageSellerPanel({ listingId, listingTitle, hasConversation }:
           >
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p>
-              Message sent. The seller&apos;s reply will show up in your{" "}
-              <Link href="/inbox" className="font-medium underline underline-offset-2">
-                inbox
-              </Link>
-              .
+              Message sent.{" "}
+              <Link href={threadHref} className="font-medium underline underline-offset-2">
+                Open the conversation
+              </Link>{" "}
+              to see the seller&apos;s reply.
             </p>
           </div>
         )}
@@ -57,7 +59,7 @@ export function MessageSellerPanel({ listingId, listingTitle, hasConversation }:
         {hasConversation && !sent && (
           <p className="text-center text-xs text-muted-foreground">
             You&apos;ve already messaged this seller.{" "}
-            <Link href="/inbox" className="underline underline-offset-2">
+            <Link href={threadHref} className="underline underline-offset-2">
               See the conversation
             </Link>
           </p>

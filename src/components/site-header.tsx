@@ -3,6 +3,9 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { User } from "lucide-react";
 import { getCurrentProfile, getSessionUser } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+import { getUnreadCount } from "@/lib/messaging/queries";
+import { unreadBadge } from "@/lib/messaging/inbox";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/sign-out-button";
 
@@ -13,6 +16,34 @@ const navLinks = [
   { href: "/valuation", label: "Valuation" },
   { href: "/inbox", label: "Inbox" },
 ];
+
+const navLinkClass =
+  "whitespace-nowrap rounded-md px-2 py-1 text-muted-foreground transition-colors hover:text-foreground";
+
+// Unread messages for the signed-in user (#33). Streams in after the header, and the
+// reply / mark-read server actions refresh() it.
+async function InboxUnreadBadge() {
+  await connection();
+  const user = await getSessionUser();
+  if (!user) return null;
+  let count = 0;
+  try {
+    count = await getUnreadCount(await createClient(), user.id);
+  } catch (error) {
+    console.error("Failed to load the unread count", error);
+    return null;
+  }
+  const label = unreadBadge(count);
+  if (!label) return null;
+  return (
+    <span
+      className="ml-1 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+      aria-label={`${count} unread`}
+    >
+      {label}
+    </span>
+  );
+}
 
 async function HeaderAuth() {
   await connection();
@@ -74,12 +105,13 @@ export function SiteHeader() {
 
         <nav className="flex items-center gap-1 overflow-x-auto text-sm sm:gap-4">
           {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="whitespace-nowrap rounded-md px-2 py-1 text-muted-foreground transition-colors hover:text-foreground"
-            >
+            <Link key={link.href} href={link.href} className={navLinkClass}>
               {link.label}
+              {link.href === "/inbox" && (
+                <Suspense fallback={null}>
+                  <InboxUnreadBadge />
+                </Suspense>
+              )}
             </Link>
           ))}
 
