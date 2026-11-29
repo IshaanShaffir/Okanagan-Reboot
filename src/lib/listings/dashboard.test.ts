@@ -40,6 +40,7 @@ function listing(
     condition: "used_good",
     status,
     aiSuggested: true,
+    weightKg: null,
   };
 }
 

@@ -16,6 +16,8 @@ export interface DashboardListing {
   condition: ListingCondition;
   status: ListingStatus;
   aiSuggested: boolean;
+  /** The category's average weight, for the kg-saved stat; null when unknown. */
+  weightKg: number | null;
 }
 
 export interface DashboardVehicle {

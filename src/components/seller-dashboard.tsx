@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Leaf, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -12,6 +12,7 @@ import {
   type ListingStatus,
   type VehicleWithListings,
 } from "@/lib/listings/dashboard";
+import { formatKg, hasImpact, summarizeImpact } from "@/lib/impact/impact";
 import { EditListingDialog, type ListingEdits } from "@/components/edit-listing-dialog";
 import { ListingRow } from "@/components/listing-row";
 import { VehicleCard } from "@/components/vehicle-card";
@@ -139,7 +140,11 @@ export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps)
     }
   }
 
-  const overall = summariseListings(groups.flatMap((group) => group.listings));
+  const allListings = groups.flatMap((group) => group.listings);
+  const overall = summariseListings(allListings);
+  const impact = summarizeImpact(allListings);
+  const showSaved = hasImpact(impact.savedKg);
+  const showListed = hasImpact(impact.listedKg);
 
   return (
     <div className="space-y-6">
@@ -165,6 +170,35 @@ export function SellerDashboard({ groups: initialGroups }: SellerDashboardProps)
           </div>
         </CardContent>
       </Card>
+
+      {(showSaved || showListed) && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="flex items-start gap-3">
+            <Leaf className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
+            <div className="space-y-0.5">
+              {showSaved ? (
+                <p className="font-heading text-lg font-semibold">
+                  <span className="text-primary">{formatKg(impact.savedKg)}</span> kept out of the
+                  scrapyard
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {" "}· {impact.soldCount} {impact.soldCount === 1 ? "part" : "parts"} sold
+                  </span>
+                </p>
+              ) : (
+                <p className="font-heading text-lg font-semibold">
+                  Every part you sell stays out of the scrapyard
+                </p>
+              )}
+              {showListed && (
+                <p className="text-sm text-muted-foreground">
+                  {formatKg(impact.listedKg)} {showSaved ? "more " : ""}listed for reuse. Estimated
+                  from typical part weights.
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {groups.map(({ vehicle, listings, summary }) => (
         <section key={vehicle.id} className="space-y-3">
