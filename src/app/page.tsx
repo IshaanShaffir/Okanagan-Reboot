@@ -1,25 +1,118 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { ArrowRight, MapPin } from "lucide-react";
+import { SearchForm } from "@/components/search-form";
 import { Button } from "@/components/ui/button";
+import { loadSearchCities } from "@/lib/search/cities";
+import { SEARCH_EXAMPLES, exampleHref, exampleLabel } from "@/lib/search/examples";
+import { resolveOriginCity } from "@/lib/search/search";
 
-// Simple home page; the real landing page is #23.
+const STEPS = [
+  { title: "Enter a VIN", body: "We decode the year, make, model and trim for you." },
+  { title: "Review AI-suggested parts", body: "Keep what's really there, then set condition and price." },
+  { title: "Buyers find them nearby", body: "Search by vehicle and part, with the closest listings first." },
+];
+
 export default function Home() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-20">
-      <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
-        Used auto parts, <span className="text-primary">a second life.</span>
-      </h1>
-      <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-        Find the part you need from salvage yards, mechanics and neighbours
-        across Kelowna and the Okanagan — or part out a vehicle in minutes.
-      </p>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Button asChild size="lg">
-          <Link href="/search">Find parts</Link>
-        </Button>
-        <Button asChild size="lg" variant="outline">
-          <Link href="/sell">Sell a vehicle</Link>
-        </Button>
-      </div>
+    <div className="bg-muted/40">
+      <section className="mx-auto max-w-6xl px-4 pt-14 pb-10 sm:pt-20 sm:pb-12">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+          <MapPin className="size-3.5" aria-hidden="true" />
+          Now serving the Okanagan
+        </span>
+        <h1 className="mt-5 max-w-3xl font-heading text-4xl leading-[1.05] font-bold tracking-tight sm:text-6xl">
+          Used auto parts, found in minutes.
+        </h1>
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          Sellers enter a VIN and PartCycle drafts a full parts inventory. Buyers find parts that fit their
+          vehicle, close to home.
+        </p>
+
+        <div className="mt-9">
+          {/* The city list streams in; the cookie-based Supabase client can't run during prerender. */}
+          <Suspense fallback={<SearchForm className="shadow-md" />}>
+            <HeroSearchForm />
+          </Suspense>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Try:</span>
+            {SEARCH_EXAMPLES.map((example) => (
+              <Link
+                key={example.model}
+                href={exampleHref(example)}
+                className="rounded-full border bg-background px-3 py-0.5 transition-colors hover:border-primary hover:text-primary"
+              >
+                {exampleLabel(example)}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl gap-5 px-4 pb-12 md:grid-cols-2">
+        <div className="flex flex-col gap-3 rounded-2xl bg-foreground p-8 text-background">
+          <p className="text-xs font-semibold tracking-wider text-emerald-300 uppercase dark:text-emerald-700">
+            For sellers
+          </p>
+          <h2 className="font-heading text-2xl font-bold sm:text-3xl">Turn one VIN into dozens of listings</h2>
+          <p className="leading-relaxed opacity-80">
+            AI suggests every reusable part with a price range. You confirm what&apos;s really there, then publish.
+          </p>
+          <Button asChild size="lg" variant="secondary" className="mt-2 self-start">
+            <Link href="/sell">
+              Start with a VIN
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-2xl border bg-card p-8">
+          <p className="text-xs font-semibold tracking-wider text-ai uppercase">Vehicle valuation</p>
+          <h2 className="font-heading text-2xl font-bold sm:text-3xl">Sell it whole, part it out, or scrap it?</h2>
+          <p className="leading-relaxed text-muted-foreground">
+            Compare all three side by side, including labour and the parts that may not sell.
+          </p>
+          <Button asChild size="lg" variant="outline" className="mt-2 self-start">
+            <Link href="/valuation">
+              Estimate my vehicle
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-16">
+        <h2 className="mb-5 font-heading text-2xl font-bold">How it works</h2>
+        <ol className="grid gap-6 sm:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="flex gap-3.5">
+              <span
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary"
+                aria-hidden="true"
+              >
+                {i + 1}
+              </span>
+              <div>
+                <p className="mb-1 font-semibold">{step.title}</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
+  );
+}
+
+async function HeroSearchForm() {
+  const { cities, profileCityId } = await loadSearchCities();
+  const defaultCity = resolveOriginCity(cities, null, profileCityId);
+
+  return (
+    <SearchForm
+      cities={cities.map((c) => c.name)}
+      selectedCity={defaultCity?.name ?? ""}
+      className="shadow-md"
+    />
   );
 }

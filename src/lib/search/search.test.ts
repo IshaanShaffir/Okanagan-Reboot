@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { MAX_YEAR, buildResults, parseSearchParams, type ListingRow } from "./search";
+import {
+  MAX_YEAR,
+  buildResults,
+  parseSearchParams,
+  resolveOriginCity,
+  type CityRow,
+  type ListingRow,
+} from "./search";
 
 describe("parseSearchParams", () => {
   it("returns no criteria and no errors before the form is submitted", () => {
@@ -17,7 +24,20 @@ describe("parseSearchParams", () => {
       },
       criteria: null,
       errors: [],
+      city: null,
     });
+  });
+
+  it("tells a missing city apart from an 'Anywhere' pick", () => {
+    expect(parseSearchParams({}).city).toBeNull();
+    expect(parseSearchParams({ city: "" }).city).toBe("");
+    expect(parseSearchParams({ city: " Vernon " }).city).toBe("Vernon");
+  });
+
+  it("doesn't treat a city on its own as a submitted search", () => {
+    const parsed = parseSearchParams({ city: "Vernon" });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.criteria).toBeNull();
   });
 
   it("parses a complete search, trimming whitespace", () => {
@@ -153,6 +173,33 @@ describe("parseSearchParams", () => {
 
     expect(parsed.errors).toEqual([]);
     expect(parsed.criteria?.minPriceCents).toBe(0);
+  });
+});
+
+describe("resolveOriginCity", () => {
+  const cities: CityRow[] = [
+    { id: "kelowna", name: "Kelowna", lat: 49.888, lng: -119.496 },
+    { id: "vernon", name: "Vernon", lat: 50.267, lng: -119.272 },
+  ];
+
+  it("uses the picked city, ignoring case", () => {
+    expect(resolveOriginCity(cities, "vernon", "kelowna")?.id).toBe("vernon");
+  });
+
+  it("falls back to the profile city when none is picked", () => {
+    expect(resolveOriginCity(cities, null, "kelowna")?.id).toBe("kelowna");
+  });
+
+  it("falls back to the profile city for an unknown name", () => {
+    expect(resolveOriginCity(cities, "Atlantis", "kelowna")?.id).toBe("kelowna");
+  });
+
+  it("has no origin for 'Anywhere', even with a profile city", () => {
+    expect(resolveOriginCity(cities, "", "kelowna")).toBeNull();
+  });
+
+  it("has no origin for a signed-out buyer who didn't pick", () => {
+    expect(resolveOriginCity(cities, null, null)).toBeNull();
   });
 });
 

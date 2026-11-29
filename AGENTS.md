@@ -36,7 +36,7 @@ If you're a human: this is also just a solid project README-for-AI. Skim it once
 | AI | OpenCode Go (OpenAI-compatible chat completions, default model `glm-5.3-flash`, set via `OPENCODE_MODEL`), structured JSON output validated with **Zod**. Use a cheap model while developing; a better model is fine for the live demo (model chosen via env var). Cache AI results per VIN. **API key lives server-side only, never in client code.** |
 | VIN decoding | NHTSA vPIC API (`DecodeVinValues`) — free, no key |
 | Maps | Leaflet + OpenStreetMap via `react-leaflet`. Must load **client-only**: `dynamic(() => import(...), { ssr: false })` |
-| Hosting | Vercel, with preview deploys on PRs |
+| Hosting | Vercel: merges to `main` deploy to production. No per-PR preview deploys; test PRs locally (`npm run dev` or Docker) |
 
 ### Data model (first draft — see migrations for the real thing once they exist)
 - `profiles` — id (= auth user), display_name, city_id, phone, email, is_business, business_name

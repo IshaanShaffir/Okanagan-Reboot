@@ -13,9 +13,9 @@ on conflict (name) do update set
   lng = excluded.lng;
 
 -- Demo VINs (#26): pre-generated decode + parts results, frozen so the demo works even
--- with Gemini/wifi down. Civic reuses the exact #13 mock dataset (same data #20's review
--- screen was built against); the F-150 and Tesla were generated once via a real NHTSA +
--- Gemini call and frozen here — never regenerate these at demo time.
+-- with the AI provider/wifi down. Civic reuses the exact #13 mock dataset (same data #20's
+-- review screen was built against); the F-150 and Tesla were generated once via a real
+-- NHTSA + AI call and frozen here — never regenerate these at demo time.
 --
 --   19XFB2F59FE000001  2015 Honda Civic LX        — compact sedan, ICE
 --   1FTFW1ET7BFC10312  2011 Ford F-150            — full-size truck, ICE
