@@ -39,10 +39,15 @@ export function getReviewSummary(parts: ReviewedPart[]) {
     const selected = parts.filter((part) => part.included);
 
     return {
-    selectedCount: selected.length,
-    totalValue: selected.reduce(
-        (total, part) => total + part.price,
-        0
-    ),
+        selectedCount: selected.length,
+        totalValue: selected.reduce(
+            (total, part) =>
+                total + (
+                    Number.isFinite(part.price) && part.price >= 0
+                        ? part.price
+                        : 0
+                ),
+            0
+        ),
     };
 }
